@@ -11,8 +11,8 @@ export function isDateKey(value) {
 
   const [year, month, day] = value.split('-').map(Number)
   const date = new Date(0)
-  date.setFullYear(year, month - 1, day)
-  return year > 0 && getDateKey(date) === value
+  date.setUTCFullYear(year, month - 1, day)
+  return year > 0 && date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
 }
 
 export function addDays(date, days) {

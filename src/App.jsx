@@ -1,11 +1,11 @@
-import { useReducer, useState } from 'react'
+import { useState } from 'react'
 import Calendar from './Calendar.jsx'
 import CategoryManager from './CategoryManager.jsx'
+import StorageNotice from './StorageNotice.jsx'
 import TodoEditor from './TodoEditor.jsx'
 import TodoList from './TodoList.jsx'
 import { getDateKey } from './dates.js'
-import { plannerReducer } from './plannerData.js'
-import { createSamplePlanner } from './sampleTodos.js'
+import { useStoredPlanner } from './useStoredPlanner.js'
 import './App.css'
 
 function createId() {
@@ -14,9 +14,10 @@ function createId() {
 
 function App() {
   const [selectedDate, setSelectedDate] = useState(() => new Date())
-  const [{ todos, categories }, dispatch] = useReducer(plannerReducer, selectedDate, createSamplePlanner)
+  const { planner, error, hasPendingChanges, dispatch, retrySave, reloadSaved } = useStoredPlanner()
   const [editor, setEditor] = useState(null)
   const [managingCategories, setManagingCategories] = useState(false)
+  const { todos = [], categories = [] } = planner ?? {}
   const editingTodo = editor && todos.find((todo) => todo.id === editor.id)
   const dateKey = getDateKey(selectedDate)
   const todosByDate = new Map()
@@ -46,6 +47,14 @@ function App() {
     setEditor(null)
   }
 
+  function reloadPlanner() {
+    if (hasPendingChanges && !window.confirm('현재 탭의 변경 내용을 지우고 저장본을 다시 불러올까요?')) return
+
+    setEditor(null)
+    setManagingCategories(false)
+    reloadSaved()
+  }
+
   return (
     <main className="planner">
       <header className="app-header">
@@ -53,30 +62,43 @@ function App() {
           <h1>오늘두</h1>
           <p className="tagline">오늘도, 하나씩.</p>
         </div>
-        <div className="app-header-actions">
-          <p className="preview-note">새로고침하면 변경 내용이 초기화돼요</p>
-          <button type="button" className="secondary-button" onClick={() => setManagingCategories(true)}>
-            카테고리 관리
-          </button>
-        </div>
+        {planner && (
+          <div className="app-header-actions">
+            {!error && <p className="storage-note">이 브라우저에 자동 저장돼요</p>}
+            <button type="button" className="secondary-button" onClick={() => setManagingCategories(true)}>
+              카테고리 관리
+            </button>
+          </div>
+        )}
       </header>
 
-      <div className="planner-layout">
-        <Calendar
-          selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
-          todosByDate={todosByDate}
-          categories={categories}
+      {error && (
+        <StorageNotice
+          error={error}
+          hasPendingChanges={hasPendingChanges}
+          onRetrySave={retrySave}
+          onReload={reloadPlanner}
         />
-        <TodoList
-          selectedDate={selectedDate}
-          todos={todosByDate.get(dateKey) ?? []}
-          categories={categories}
-          onAddTodo={addTodo}
-          onSetCompleted={(id, completed) => dispatch({ type: 'set-completed', id, completed, now: new Date() })}
-          onEditTodo={(id) => setEditor({ id, copyId: createId() })}
-        />
-      </div>
+      )}
+
+      {planner && (
+        <div className="planner-layout">
+          <Calendar
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            todosByDate={todosByDate}
+            categories={categories}
+          />
+          <TodoList
+            selectedDate={selectedDate}
+            todos={todosByDate.get(dateKey) ?? []}
+            categories={categories}
+            onAddTodo={addTodo}
+            onSetCompleted={(id, completed) => dispatch({ type: 'set-completed', id, completed, now: new Date() })}
+            onEditTodo={(id) => setEditor({ id, copyId: createId() })}
+          />
+        </div>
+      )}
 
       {editingTodo && (
         <TodoEditor
