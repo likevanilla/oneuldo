@@ -1,12 +1,13 @@
 import { addDays, getDateKey } from './dates.js'
 
-export const sampleCategories = [
+const sampleCategories = [
   { id: 'study', name: '공부', color: '#6848ba' },
   { id: 'life', name: '일상', color: '#25795c' },
   { id: 'health', name: '건강', color: '#b35b24' },
 ]
 
 export function createSampleTodos(today) {
+  const timestamp = today.toISOString()
   const samples = [
     { title: 'React 컴포넌트 정리하기', categoryId: 'study', offset: 0, completed: true },
     { title: '읽던 책 10쪽 읽기', categoryId: 'study', offset: 0, completed: false },
@@ -27,6 +28,17 @@ export function createSampleTodos(today) {
       categoryId,
       scheduledDate: getDateKey(date),
       completedAt: completed ? date.toISOString() : null,
+      createdAt: timestamp,
+      updatedAt: timestamp,
     }
   })
+}
+
+export function createSamplePlanner(today) {
+  const timestamp = today.toISOString()
+
+  return {
+    categories: sampleCategories.map((category) => ({ ...category, createdAt: timestamp, updatedAt: timestamp })),
+    todos: createSampleTodos(today),
+  }
 }

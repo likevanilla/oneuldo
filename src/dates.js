@@ -6,6 +6,15 @@ export function getDateKey(date) {
   return `${year}-${month}-${day}`
 }
 
+export function isDateKey(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(0)
+  date.setFullYear(year, month - 1, day)
+  return year > 0 && getDateKey(date) === value
+}
+
 export function addDays(date, days) {
   const result = new Date(date)
   result.setDate(result.getDate() + days)

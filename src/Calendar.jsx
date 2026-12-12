@@ -4,6 +4,7 @@ import { getCalendarWeeks, getDateKey, getMonthStart } from './dates.js'
 const weekdays = ['일', '월', '화', '수', '목', '금', '토']
 const monthFormatter = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long' })
 const dayFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'full' })
+const maxVisibleCategories = 3
 
 function Calendar({ selectedDate, onSelectDate, todosByDate, categories }) {
   const [visibleMonth, setVisibleMonth] = useState(() => getMonthStart(selectedDate))
@@ -58,25 +59,39 @@ function Calendar({ selectedDate, onSelectDate, todosByDate, categories }) {
 
                 const dateKey = getDateKey(date)
                 const dayTodos = todosByDate.get(dateKey) ?? []
-                const dayCategories = categories.filter((category) =>
-                  dayTodos.some((todo) => todo.categoryId === category.id),
-                )
+                const completedCount = dayTodos.filter((todo) => todo.completedAt !== null).length
+                const statusLabel = `완료 ${completedCount}개, 미완료 ${dayTodos.length - completedCount}개`
+                const dayCategories = categories.flatMap((category) => {
+                  const categoryTodos = dayTodos.filter((todo) => todo.categoryId === category.id)
+                  if (categoryTodos.length === 0) return []
+
+                  const done = categoryTodos.filter((todo) => todo.completedAt !== null).length
+                  const status = done === categoryTodos.length ? 'done' : done === 0 ? 'pending' : 'mixed'
+                  return [{ ...category, status }]
+                })
 
                 return (
                   <td key={dateKey}>
                     <button
                       type="button"
                       className="calendar-day"
-                      aria-label={`${dayFormatter.format(date)}, 할 일 ${dayTodos.length}개`}
+                      aria-label={`${dayFormatter.format(date)}, ${statusLabel}`}
+                      title={dayTodos.length > 0 ? statusLabel : undefined}
                       aria-current={dateKey === todayKey ? 'date' : undefined}
                       aria-pressed={dateKey === selectedKey}
                       onClick={() => onSelectDate(date)}
                     >
                       <span>{date.getDate()}</span>
                       <span className="calendar-markers" aria-hidden="true">
-                        {dayCategories.map((category) => (
-                          <span key={category.id} className="category-dot" style={{ backgroundColor: category.color }} />
+                        {dayCategories.slice(0, maxVisibleCategories).map((category) => (
+                          <span
+                            key={category.id}
+                            className="calendar-marker"
+                            data-status={category.status}
+                            style={{ color: category.color }}
+                          />
                         ))}
+                        {dayCategories.length > maxVisibleCategories && <span className="calendar-overflow">+</span>}
                       </span>
                     </button>
                   </td>
