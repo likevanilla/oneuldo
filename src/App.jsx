@@ -1,121 +1,61 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useRef, useState } from 'react'
+import Calendar from './Calendar.jsx'
+import TodoList from './TodoList.jsx'
+import { getDateKey } from './dates.js'
+import { sampleCategories, createSampleTodos } from './sampleTodos.js'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [selectedDate, setSelectedDate] = useState(() => new Date())
+  const [todos, setTodos] = useState(() => createSampleTodos(selectedDate))
+  const nextPreviewId = useRef(1)
+  const dateKey = getDateKey(selectedDate)
+  const todosByDate = new Map()
+
+  for (const todo of todos) {
+    const dateTodos = todosByDate.get(todo.scheduledDate) ?? []
+    dateTodos.push(todo)
+    todosByDate.set(todo.scheduledDate, dateTodos)
+  }
+
+  function addPreviewTodo(title, categoryId) {
+    const todo = {
+      id: `preview-${nextPreviewId.current}`,
+      title,
+      categoryId,
+      scheduledDate: dateKey,
+      completedAt: null,
+    }
+
+    nextPreviewId.current += 1
+    setTodos((currentTodos) => [...currentTodos, todo])
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
+    <main className="planner">
+      <header className="app-header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <h1>오늘두</h1>
+          <p className="tagline">오늘도, 하나씩.</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+        <p className="preview-note">샘플 화면 · 새로고침하면 초기화돼요</p>
+      </header>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+      <div className="planner-layout">
+        <Calendar
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          todosByDate={todosByDate}
+          categories={sampleCategories}
+        />
+        <TodoList
+          selectedDate={selectedDate}
+          todos={todosByDate.get(dateKey) ?? []}
+          categories={sampleCategories}
+          onAddTodo={addPreviewTodo}
+        />
+      </div>
+    </main>
   )
 }
 

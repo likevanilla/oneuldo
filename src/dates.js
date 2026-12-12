@@ -1,0 +1,35 @@
+export function getDateKey(date) {
+  const year = String(date.getFullYear()).padStart(4, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+export function addDays(date, days) {
+  const result = new Date(date)
+  result.setDate(result.getDate() + days)
+  return result
+}
+
+export function getMonthStart(date, offset = 0) {
+  const result = new Date(date)
+  result.setDate(1)
+  result.setMonth(result.getMonth() + offset)
+  return result
+}
+
+export function getCalendarWeeks(month) {
+  const firstDate = getMonthStart(month)
+  const lastDate = addDays(getMonthStart(firstDate, 1), -1)
+  const firstWeekday = firstDate.getDay()
+  const totalDays = lastDate.getDate()
+  const weekCount = Math.ceil((firstWeekday + totalDays) / 7)
+
+  return Array.from({ length: weekCount }, (_, week) =>
+    Array.from({ length: 7 }, (_, weekday) => {
+      const day = week * 7 + weekday - firstWeekday + 1
+      return day >= 1 && day <= totalDays ? addDays(firstDate, day - 1) : null
+    }),
+  )
+}
