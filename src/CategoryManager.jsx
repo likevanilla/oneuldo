@@ -70,18 +70,19 @@ function CategoryForm({ category, onSave, onStartDelete }) {
   )
 }
 
-function CategoryDeletion({ category, categories, todoCount, onConfirm, onBack, onDismiss }) {
+function CategoryDeletion({ category, categories, todoCount, routineCount, onConfirm, onBack, onDismiss }) {
   const [destinationId, setDestinationId] = useState('')
   const destinationSelectId = useId()
-  const canDelete = todoCount === 0 || categories.some((item) => item.id === destinationId)
+  const linkedCount = todoCount + routineCount
+  const canDelete = linkedCount === 0 || categories.some((item) => item.id === destinationId)
 
   return (
     <Modal title="카테고리 삭제" onDismiss={onDismiss}>
       <p className="modal-message">{`‘${category.name}’ 카테고리를 삭제할까요?`}</p>
-      {todoCount > 0 && (
+      {linkedCount > 0 && (
         categories.length > 0 ? (
           <div className="category-transfer">
-            <label htmlFor={destinationSelectId}>{`할 일 ${todoCount}개를 옮길 카테고리`}</label>
+            <label htmlFor={destinationSelectId}>{`할 일 ${todoCount}개와 반복 일정 ${routineCount}개를 옮길 카테고리`}</label>
             <select id={destinationSelectId} value={destinationId} onChange={(event) => setDestinationId(event.target.value)}>
               <option value="">카테고리 선택</option>
               {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -89,20 +90,20 @@ function CategoryDeletion({ category, categories, todoCount, onConfirm, onBack, 
             <p className="form-feedback">예정 날짜와 완료 기록은 그대로 유지돼요.</p>
           </div>
         ) : (
-          <p className="modal-message">연결된 할 일을 옮기려면 먼저 다른 카테고리를 만들어 주세요.</p>
+          <p className="modal-message">연결된 할 일과 반복 일정을 옮기려면 먼저 다른 카테고리를 만들어 주세요.</p>
         )
       )}
       <div className="modal-actions">
         <button type="button" className="secondary-button" onClick={onBack}>돌아가기</button>
         <button type="button" className="danger-button" disabled={!canDelete} onClick={() => onConfirm(category.id, destinationId)}>
-          {todoCount > 0 ? '이동 후 삭제' : '삭제 확인'}
+          {linkedCount > 0 ? '이동 후 삭제' : '삭제 확인'}
         </button>
       </div>
     </Modal>
   )
 }
 
-function CategoryManager({ categories, todos, onSave, onDelete, onDismiss }) {
+function CategoryManager({ categories, todos, routines, onSave, onDelete, onDismiss }) {
   const [deletingId, setDeletingId] = useState(null)
   const deletingCategory = categories.find((category) => category.id === deletingId)
 
@@ -112,6 +113,7 @@ function CategoryManager({ categories, todos, onSave, onDelete, onDismiss }) {
         category={deletingCategory}
         categories={categories.filter((category) => category.id !== deletingId)}
         todoCount={todos.filter((todo) => todo.categoryId === deletingId).length}
+        routineCount={routines.filter((routine) => routine.categoryId === deletingId).length}
         onConfirm={(id, destinationId) => {
           onDelete(id, destinationId)
           setDeletingId(null)

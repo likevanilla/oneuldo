@@ -1,4 +1,5 @@
 import { addDays, getDateKey, isDateKey } from './dates.js'
+import { addRoutine, setRoutineCompleted } from './routines.js'
 
 export function getTodoErrors(values, categories) {
   const errors = {}
@@ -89,11 +90,16 @@ function saveCategory(state, { id, newId, name, color, now }) {
 function deleteCategory(state, { id, destinationId, now }) {
   const hasLinkedTodos = state.todos.some((todo) => todo.categoryId === id)
   const validDestination = state.categories.some((category) => category.id === destinationId && category.id !== id)
-  if (hasLinkedTodos && !validDestination) return state
+  const hasLinkedRoutines = (state.routines ?? []).some((routine) => routine.categoryId === id)
+  if ((hasLinkedTodos || hasLinkedRoutines) && !validDestination) return state
 
   const timestamp = now.toISOString()
   return {
+    ...state,
     categories: state.categories.filter((category) => category.id !== id),
+    routines: (state.routines ?? []).map((routine) => routine.categoryId === id
+      ? { ...routine, categoryId: destinationId, updatedAt: timestamp }
+      : routine),
     todos: hasLinkedTodos
       ? state.todos.map((todo) => todo.categoryId === id
         ? { ...todo, categoryId: destinationId, updatedAt: timestamp }
@@ -104,6 +110,10 @@ function deleteCategory(state, { id, destinationId, now }) {
 
 export function plannerReducer(state, action) {
   switch (action.type) {
+    case 'add-routine':
+      return addRoutine(state, action)
+    case 'set-routine-completed':
+      return setRoutineCompleted(state, action)
     case 'save-todo':
       return saveTodo(state, action)
     case 'delete-todo':

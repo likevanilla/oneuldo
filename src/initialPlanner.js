@@ -10,5 +10,7 @@ export function createInitialPlanner(now) {
   return {
     categories: defaultCategories.map((category) => ({ ...category, createdAt: timestamp, updatedAt: timestamp })),
     todos: [],
+    routines: [],
+    overrides: [],
   }
 }

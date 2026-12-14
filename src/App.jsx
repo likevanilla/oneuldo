@@ -2,6 +2,8 @@ import { useState } from 'react'
 import Calendar from './Calendar.jsx'
 import CategoryManager from './CategoryManager.jsx'
 import StorageNotice from './StorageNotice.jsx'
+import RoutineManager from './RoutineManager.jsx'
+import { getTodosForDate } from './routines.js'
 import TodoEditor from './TodoEditor.jsx'
 import TodoList from './TodoList.jsx'
 import { getDateKey } from './dates.js'
@@ -17,16 +19,11 @@ function App() {
   const { planner, error, hasPendingChanges, dispatch, retrySave, reloadSaved } = useStoredPlanner()
   const [editor, setEditor] = useState(null)
   const [managingCategories, setManagingCategories] = useState(false)
-  const { todos = [], categories = [] } = planner ?? {}
+  const [managingRoutines, setManagingRoutines] = useState(false)
+  const { todos = [], categories = [], routines = [] } = planner ?? {}
   const editingTodo = editor && todos.find((todo) => todo.id === editor.id)
   const dateKey = getDateKey(selectedDate)
-  const todosByDate = new Map()
-
-  for (const todo of todos) {
-    const dateTodos = todosByDate.get(todo.scheduledDate) ?? []
-    dateTodos.push(todo)
-    todosByDate.set(todo.scheduledDate, dateTodos)
-  }
+  const getDayTodos = (key) => getTodosForDate(planner, key)
 
   function addTodo(values) {
     dispatch({ type: 'save-todo', newId: createId(), values, now: new Date() })
@@ -52,6 +49,7 @@ function App() {
 
     setEditor(null)
     setManagingCategories(false)
+    setManagingRoutines(false)
     reloadSaved()
   }
 
@@ -67,6 +65,9 @@ function App() {
             {!error && <p className="storage-note">이 브라우저에 자동 저장돼요</p>}
             <button type="button" className="secondary-button" onClick={() => setManagingCategories(true)}>
               카테고리 관리
+            </button>
+            <button type="button" className="secondary-button" onClick={() => setManagingRoutines(true)}>
+              반복 일정
             </button>
           </div>
         )}
@@ -86,15 +87,17 @@ function App() {
           <Calendar
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
-            todosByDate={todosByDate}
+            getDayTodos={getDayTodos}
             categories={categories}
           />
           <TodoList
             selectedDate={selectedDate}
-            todos={todosByDate.get(dateKey) ?? []}
+            todos={getDayTodos(dateKey)}
             categories={categories}
             onAddTodo={addTodo}
-            onSetCompleted={(id, completed) => dispatch({ type: 'set-completed', id, completed, now: new Date() })}
+            onSetCompleted={(todo, completed) => dispatch(todo.routineId
+              ? { type: 'set-routine-completed', routineId: todo.routineId, occurrenceDate: todo.occurrenceDate, completed, now: new Date() }
+              : { type: 'set-completed', id: todo.id, completed, now: new Date() })}
             onEditTodo={(id) => setEditor({ id, copyId: createId() })}
           />
         </div>
@@ -114,10 +117,23 @@ function App() {
         />
       )}
 
+      {managingRoutines && (
+        <RoutineManager
+          categories={categories}
+          routines={routines}
+          selectedDate={dateKey}
+          defaultWeekday={selectedDate.getDay()}
+          createId={createId}
+          onAdd={(values, newId) => dispatch({ type: 'add-routine', newId, values, now: new Date() })}
+          onDismiss={() => setManagingRoutines(false)}
+        />
+      )}
+
       {managingCategories && (
         <CategoryManager
           categories={categories}
           todos={todos}
+          routines={routines}
           onSave={(id, name, color) =>
             dispatch({
               type: 'save-category',

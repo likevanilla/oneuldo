@@ -6,7 +6,7 @@ const monthFormatter = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month
 const dayFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'full' })
 const maxVisibleCategories = 3
 
-function Calendar({ selectedDate, onSelectDate, todosByDate, categories }) {
+function Calendar({ selectedDate, onSelectDate, getDayTodos, categories }) {
   const [visibleMonth, setVisibleMonth] = useState(() => getMonthStart(selectedDate))
   const todayKey = getDateKey(new Date())
   const selectedKey = getDateKey(selectedDate)
@@ -58,7 +58,7 @@ function Calendar({ selectedDate, onSelectDate, todosByDate, categories }) {
                 if (!date) return <td key={weekdays[weekday]} />
 
                 const dateKey = getDateKey(date)
-                const dayTodos = todosByDate.get(dateKey) ?? []
+                const dayTodos = getDayTodos(dateKey)
                 const completedCount = dayTodos.filter((todo) => todo.completedAt !== null).length
                 const statusLabel = `완료 ${completedCount}개, 미완료 ${dayTodos.length - completedCount}개`
                 const dayCategories = categories.flatMap((category) => {

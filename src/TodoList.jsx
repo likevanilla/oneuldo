@@ -36,16 +36,17 @@ function TodoList({ selectedDate, todos, categories, onAddTodo, onSetCompleted, 
             </h3>
             <ul>
               {categoryTodos.map((todo) => (
-                <li key={todo.id} className="todo-item">
+                <li key={JSON.stringify([todo.routineId ? 'routine' : 'todo', todo.id])} className="todo-item">
                   <label className="todo-toggle">
                     <input
                       type="checkbox"
                       checked={todo.completedAt !== null}
-                      onChange={(event) => onSetCompleted(todo.id, event.target.checked)}
+                      onChange={(event) => onSetCompleted(todo, event.target.checked)}
                     />
                     <span className="todo-title">{todo.title}</span>
+                    {todo.routineId && <span className="routine-label">{todo.frequency === 'daily' ? '매일 반복' : '매주 반복'}</span>}
                   </label>
-                  <button
+                  {!todo.routineId && <button
                     type="button"
                     className="todo-menu-button"
                     aria-label={`${todo.title} 관리`}
@@ -53,7 +54,7 @@ function TodoList({ selectedDate, todos, categories, onAddTodo, onSetCompleted, 
                     onClick={() => onEditTodo(todo.id)}
                   >
                     <span aria-hidden="true">···</span>
-                  </button>
+                  </button>}
                 </li>
               ))}
             </ul>

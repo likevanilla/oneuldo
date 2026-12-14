@@ -1,8 +1,9 @@
 import { isDateKey } from './dates.js'
 import { isCategoryColor } from './plannerData.js'
+import { getRoutineErrors, occursOnDate } from './routines.js'
 
 export const plannerStorageKey = 'oneuldo.planner'
-const schemaVersion = 1
+const schemaVersion = 2
 
 function getBrowserStorage() {
   return window.localStorage
@@ -55,6 +56,27 @@ function hasValidPlannerData({ categories, todos }) {
   return todoIds.size === todos.length
 }
 
+function hasValidRoutines({ categories, routines, overrides }) {
+  if (!Array.isArray(routines) || !Array.isArray(overrides)) return false
+  const routineMap = new Map()
+  for (const routine of routines) {
+    if (!isRecord(routine) || !isNonEmptyString(routine.id) || routineMap.has(routine.id)
+      || Object.keys(getRoutineErrors(routine, categories)).length
+      || !isTimestamp(routine.createdAt) || !isTimestamp(routine.updatedAt)) return false
+    routineMap.set(routine.id, routine)
+  }
+  const occurrenceIds = new Set()
+  for (const override of overrides) {
+    if (!isRecord(override)) return false
+    const routine = routineMap.get(override.routineId)
+    const key = JSON.stringify([override.routineId, override.occurrenceDate])
+    if (!routine || typeof override.occurrenceDate !== 'string' || !occursOnDate(routine, override.occurrenceDate)
+      || occurrenceIds.has(key) || !isTimestamp(override.completedAt) || !isTimestamp(override.updatedAt)) return false
+    occurrenceIds.add(key)
+  }
+  return true
+}
+
 export function loadPlannerStorage(getStorage = getBrowserStorage) {
   let raw
 
@@ -77,13 +99,18 @@ export function loadPlannerStorage(getStorage = getBrowserStorage) {
     return { status: 'invalid-data', raw }
   }
 
-  if (snapshot.schemaVersion !== schemaVersion) return { status: 'unsupported-version', raw }
+  if (![1, schemaVersion].includes(snapshot.schemaVersion)) return { status: 'unsupported-version', raw }
   if (!hasValidPlannerData(snapshot)) return { status: 'invalid-data', raw }
+  if (snapshot.schemaVersion === schemaVersion && !hasValidRoutines(snapshot)) return { status: 'invalid-data', raw }
 
   return {
     status: 'loaded',
     raw,
-    planner: { todos: snapshot.todos, categories: snapshot.categories },
+    planner: {
+      todos: snapshot.todos, categories: snapshot.categories,
+      routines: snapshot.schemaVersion === 1 ? [] : snapshot.routines,
+      overrides: snapshot.schemaVersion === 1 ? [] : snapshot.overrides,
+    },
   }
 }
 
@@ -100,11 +127,11 @@ export function savePlannerStorage(planner, savedRaw, getStorage = getBrowserSto
 
   // Guard against a stale tab overwriting a newer or unreadable snapshot.
   if (currentRaw !== savedRaw) return { status: 'conflict' }
-  if (!hasValidPlannerData(planner)) return { status: 'write-error' }
+  if (!hasValidPlannerData(planner) || !hasValidRoutines(planner)) return { status: 'write-error' }
 
   try {
-    const { todos, categories } = planner
-    const raw = JSON.stringify({ schemaVersion, todos, categories })
+    const { todos, categories, routines, overrides } = planner
+    const raw = JSON.stringify({ schemaVersion, todos, categories, routines, overrides })
     storage.setItem(plannerStorageKey, raw)
     return { status: 'saved', raw }
   } catch (error) {
