@@ -1,5 +1,5 @@
 import { addDays, getDateKey, isDateKey } from './dates.js'
-import { addRoutine, setRoutineCompleted } from './routines.js'
+import { addRoutine, setRoutineCompleted, editRoutineOccurrence, skipRoutineOccurrence, scheduleRoutineTomorrow, reviseRoutine, routineUsesCategory } from './routines.js'
 
 export function getTodoErrors(values, categories) {
   const errors = {}
@@ -90,16 +90,22 @@ function saveCategory(state, { id, newId, name, color, now }) {
 function deleteCategory(state, { id, destinationId, now }) {
   const hasLinkedTodos = state.todos.some((todo) => todo.categoryId === id)
   const validDestination = state.categories.some((category) => category.id === destinationId && category.id !== id)
-  const hasLinkedRoutines = (state.routines ?? []).some((routine) => routine.categoryId === id)
+  const hasLinkedRoutines = state.routines.some((routine) => routineUsesCategory(routine, id))
+    || state.overrides.some((override) => override.categoryId === id)
   if ((hasLinkedTodos || hasLinkedRoutines) && !validDestination) return state
 
   const timestamp = now.toISOString()
   return {
     ...state,
     categories: state.categories.filter((category) => category.id !== id),
-    routines: (state.routines ?? []).map((routine) => routine.categoryId === id
-      ? { ...routine, categoryId: destinationId, updatedAt: timestamp }
-      : routine),
+    routines: state.routines.map((routine) => ({
+      ...routine,
+      ...(routine.categoryId === id ? { categoryId: destinationId, updatedAt: timestamp } : {}),
+      revisions: routine.revisions.map((revision) => revision.categoryId === id
+        ? { ...revision, categoryId: destinationId, updatedAt: timestamp } : revision),
+    })),
+    overrides: state.overrides.map((override) => override.categoryId === id
+      ? { ...override, categoryId: destinationId, updatedAt: timestamp } : override),
     todos: hasLinkedTodos
       ? state.todos.map((todo) => todo.categoryId === id
         ? { ...todo, categoryId: destinationId, updatedAt: timestamp }
@@ -110,6 +116,14 @@ function deleteCategory(state, { id, destinationId, now }) {
 
 export function plannerReducer(state, action) {
   switch (action.type) {
+    case 'edit-routine-occurrence':
+      return editRoutineOccurrence(state, action)
+    case 'skip-routine-occurrence':
+      return skipRoutineOccurrence(state, action)
+    case 'schedule-routine-tomorrow':
+      return scheduleRoutineTomorrow(state, action)
+    case 'revise-routine':
+      return reviseRoutine(state, action)
     case 'add-routine':
       return addRoutine(state, action)
     case 'set-routine-completed':

@@ -1,9 +1,9 @@
 import { isDateKey } from './dates.js'
 import { isCategoryColor } from './plannerData.js'
-import { getRoutineErrors, occursOnDate } from './routines.js'
+import { getRoutineErrors, occursOnDate, getRoutineOccurrence } from './routines.js'
 
 export const plannerStorageKey = 'oneuldo.planner'
-const schemaVersion = 2
+const schemaVersion = 3
 
 function getBrowserStorage() {
   return window.localStorage
@@ -56,7 +56,7 @@ function hasValidPlannerData({ categories, todos }) {
   return todoIds.size === todos.length
 }
 
-function hasValidRoutines({ categories, routines, overrides }) {
+function hasValidLegacyRoutines({ categories, routines, overrides }) {
   if (!Array.isArray(routines) || !Array.isArray(overrides)) return false
   const routineMap = new Map()
   for (const routine of routines) {
@@ -70,11 +70,63 @@ function hasValidRoutines({ categories, routines, overrides }) {
     if (!isRecord(override)) return false
     const routine = routineMap.get(override.routineId)
     const key = JSON.stringify([override.routineId, override.occurrenceDate])
-    if (!routine || typeof override.occurrenceDate !== 'string' || !occursOnDate(routine, override.occurrenceDate)
+    if (!routine || typeof override.occurrenceDate !== 'string' || !occursOnDate({ ...routine, revisions: [] }, override.occurrenceDate)
       || occurrenceIds.has(key) || !isTimestamp(override.completedAt) || !isTimestamp(override.updatedAt)) return false
     occurrenceIds.add(key)
   }
   return true
+}
+
+function hasValidRoutines({ categories, todos, routines, overrides }) {
+  if (!Array.isArray(routines) || !Array.isArray(overrides)) return false
+  const routineMap = new Map()
+  for (const routine of routines) {
+    if (!isRecord(routine) || !isNonEmptyString(routine.id) || routineMap.has(routine.id)
+      || Object.keys(getRoutineErrors(routine, categories)).length || !Array.isArray(routine.revisions)
+      || !isTimestamp(routine.createdAt) || !isTimestamp(routine.updatedAt)) return false
+    let previousDate = null
+    for (const revision of routine.revisions) {
+      if (!isRecord(revision) || !isDateKey(revision.startDate) || revision.startDate < routine.startDate
+        || (previousDate && revision.startDate <= previousDate) || !isTimestamp(revision.updatedAt)
+        || (revision.stopped !== undefined && revision.stopped !== true)
+        || (revision.stopped !== true && Object.keys(getRoutineErrors(revision, categories)).length)) return false
+      previousDate = revision.startDate
+    }
+    routineMap.set(routine.id, routine)
+  }
+  if (todos.some((todo) => todo.sourceRoutineId !== undefined && !routineMap.has(todo.sourceRoutineId))) return false
+  const categoryIds = new Set(categories.map((category) => category.id))
+  const occurrenceIds = new Set()
+  for (const override of overrides) {
+    if (!isRecord(override)) return false
+    const routine = routineMap.get(override.routineId)
+    const key = JSON.stringify([override.routineId, override.occurrenceDate])
+    if (!routine || !isDateKey(override.occurrenceDate) || override.occurrenceDate < routine.startDate
+      || !isDateKey(override.scheduledDate) || !isNonEmptyString(override.title)
+      || !categoryIds.has(override.categoryId) || !['daily', 'weekly'].includes(override.frequency)
+      || typeof override.skipped !== 'boolean' || occurrenceIds.has(key)
+      || (override.completedAt !== null && !isTimestamp(override.completedAt)) || !isTimestamp(override.updatedAt)) return false
+    occurrenceIds.add(key)
+  }
+  return true
+}
+
+function upgradePlanner(snapshot) {
+  if (snapshot.schemaVersion === schemaVersion) {
+    const { todos, categories, routines, overrides } = snapshot
+    return { todos, categories, routines, overrides }
+  }
+  const planner = {
+    todos: snapshot.todos, categories: snapshot.categories,
+    routines: (snapshot.schemaVersion === 2 ? snapshot.routines : []).map((routine) => ({ ...routine, revisions: [] })),
+    overrides: [],
+  }
+  const overrides = (snapshot.schemaVersion === 2 ? snapshot.overrides : []).map((override) => {
+    const occurrence = getRoutineOccurrence(planner, override.routineId, override.occurrenceDate)
+    delete occurrence.id
+    return { ...occurrence, ...override }
+  })
+  return { ...planner, overrides }
 }
 
 export function loadPlannerStorage(getStorage = getBrowserStorage) {
@@ -99,18 +151,15 @@ export function loadPlannerStorage(getStorage = getBrowserStorage) {
     return { status: 'invalid-data', raw }
   }
 
-  if (![1, schemaVersion].includes(snapshot.schemaVersion)) return { status: 'unsupported-version', raw }
+  if (![1, 2, schemaVersion].includes(snapshot.schemaVersion)) return { status: 'unsupported-version', raw }
   if (!hasValidPlannerData(snapshot)) return { status: 'invalid-data', raw }
+  if (snapshot.schemaVersion === 2 && !hasValidLegacyRoutines(snapshot)) return { status: 'invalid-data', raw }
   if (snapshot.schemaVersion === schemaVersion && !hasValidRoutines(snapshot)) return { status: 'invalid-data', raw }
 
   return {
     status: 'loaded',
     raw,
-    planner: {
-      todos: snapshot.todos, categories: snapshot.categories,
-      routines: snapshot.schemaVersion === 1 ? [] : snapshot.routines,
-      overrides: snapshot.schemaVersion === 1 ? [] : snapshot.overrides,
-    },
+    planner: upgradePlanner(snapshot),
   }
 }
 

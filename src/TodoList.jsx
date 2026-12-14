@@ -46,15 +46,15 @@ function TodoList({ selectedDate, todos, categories, onAddTodo, onSetCompleted, 
                     <span className="todo-title">{todo.title}</span>
                     {todo.routineId && <span className="routine-label">{todo.frequency === 'daily' ? '매일 반복' : '매주 반복'}</span>}
                   </label>
-                  {!todo.routineId && <button
+                  <button
                     type="button"
                     className="todo-menu-button"
                     aria-label={`${todo.title} 관리`}
                     aria-haspopup="dialog"
-                    onClick={() => onEditTodo(todo.id)}
+                    onClick={() => onEditTodo(todo)}
                   >
                     <span aria-hidden="true">···</span>
-                  </button>}
+                  </button>
                 </li>
               ))}
             </ul>

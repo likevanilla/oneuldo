@@ -3,7 +3,8 @@ import Calendar from './Calendar.jsx'
 import CategoryManager from './CategoryManager.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import RoutineManager from './RoutineManager.jsx'
-import { getTodosForDate } from './routines.js'
+import { getTodosForDate, getRoutineOccurrence, hasRoutineConflict } from './routines.js'
+import RoutineOccurrenceEditor from './RoutineOccurrenceEditor.jsx'
 import TodoEditor from './TodoEditor.jsx'
 import TodoList from './TodoList.jsx'
 import { getDateKey } from './dates.js'
@@ -20,8 +21,9 @@ function App() {
   const [editor, setEditor] = useState(null)
   const [managingCategories, setManagingCategories] = useState(false)
   const [managingRoutines, setManagingRoutines] = useState(false)
-  const { todos = [], categories = [], routines = [] } = planner ?? {}
+  const { todos = [], categories = [], routines = [], overrides = [] } = planner ?? {}
   const editingTodo = editor && todos.find((todo) => todo.id === editor.id)
+  const editingOccurrence = editor?.routineId && planner && getRoutineOccurrence(planner, editor.routineId, editor.occurrenceDate)
   const dateKey = getDateKey(selectedDate)
   const getDayTodos = (key) => getTodosForDate(planner, key)
 
@@ -41,6 +43,11 @@ function App() {
       copyId: editingTodo.completedAt ? editor.copyId : undefined,
       now: new Date(),
     })
+    setEditor(null)
+  }
+
+  function changeOccurrence(action) {
+    dispatch({ routineId: editor.routineId, occurrenceDate: editor.occurrenceDate, now: new Date(), ...action })
     setEditor(null)
   }
 
@@ -98,7 +105,7 @@ function App() {
             onSetCompleted={(todo, completed) => dispatch(todo.routineId
               ? { type: 'set-routine-completed', routineId: todo.routineId, occurrenceDate: todo.occurrenceDate, completed, now: new Date() }
               : { type: 'set-completed', id: todo.id, completed, now: new Date() })}
-            onEditTodo={(id) => setEditor({ id, copyId: createId() })}
+            onEditTodo={(todo) => setEditor({ id: todo.id, routineId: todo.routineId, occurrenceDate: todo.occurrenceDate, copyId: createId() })}
           />
         </div>
       )}
@@ -117,14 +124,29 @@ function App() {
         />
       )}
 
+      {editingOccurrence && (
+        <RoutineOccurrenceEditor
+          todo={editingOccurrence}
+          categories={categories}
+          hasConflict={(date, copying) => hasRoutineConflict(planner, editor.routineId, date, copying ? undefined : editingOccurrence.id)}
+          onSave={(values, allowCollision) => changeOccurrence({ type: 'edit-routine-occurrence', values, allowCollision })}
+          onTomorrow={(allowCollision, now) => changeOccurrence({ type: 'schedule-routine-tomorrow', copyId: editingOccurrence.completedAt ? editor.copyId : undefined, allowCollision, now })}
+          onExclude={() => changeOccurrence({ type: 'skip-routine-occurrence', skipped: true })}
+          onDismiss={() => setEditor(null)}
+        />
+      )}
+
       {managingRoutines && (
         <RoutineManager
           categories={categories}
           routines={routines}
+          overrides={overrides}
           selectedDate={dateKey}
           defaultWeekday={selectedDate.getDay()}
           createId={createId}
           onAdd={(values, newId) => dispatch({ type: 'add-routine', newId, values, now: new Date() })}
+          onRevise={(id, values, stopped) => dispatch({ type: 'revise-routine', id, values, stopped, now: new Date() })}
+          onRestore={(item) => dispatch({ type: 'skip-routine-occurrence', routineId: item.routineId, occurrenceDate: item.occurrenceDate, skipped: false, now: new Date() })}
           onDismiss={() => setManagingRoutines(false)}
         />
       )}
@@ -134,6 +156,7 @@ function App() {
           categories={categories}
           todos={todos}
           routines={routines}
+          overrides={overrides}
           onSave={(id, name, color) =>
             dispatch({
               type: 'save-category',

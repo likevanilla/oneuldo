@@ -601,3 +601,14 @@
   color: var(--text-muted);
   font-size: 0.875rem;
 }
+
+.routine-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.routine-form + .routine-list-section {
+  margin-top: 1.25rem;
+}

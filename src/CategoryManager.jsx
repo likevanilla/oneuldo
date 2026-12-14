@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from 'react'
 import Modal from './Modal.jsx'
 import { isCategoryColor } from './plannerData.js'
+import { routineUsesCategory } from './routines.js'
 
 function CategoryForm({ category, onSave, onStartDelete }) {
   const [name, setName] = useState(category?.name ?? '')
@@ -103,7 +104,7 @@ function CategoryDeletion({ category, categories, todoCount, routineCount, onCon
   )
 }
 
-function CategoryManager({ categories, todos, routines, onSave, onDelete, onDismiss }) {
+function CategoryManager({ categories, todos, routines, overrides, onSave, onDelete, onDismiss }) {
   const [deletingId, setDeletingId] = useState(null)
   const deletingCategory = categories.find((category) => category.id === deletingId)
 
@@ -113,7 +114,8 @@ function CategoryManager({ categories, todos, routines, onSave, onDelete, onDism
         category={deletingCategory}
         categories={categories.filter((category) => category.id !== deletingId)}
         todoCount={todos.filter((todo) => todo.categoryId === deletingId).length}
-        routineCount={routines.filter((routine) => routine.categoryId === deletingId).length}
+        routineCount={routines.filter((routine) => routineUsesCategory(routine, deletingId)
+          || overrides.some((override) => override.routineId === routine.id && override.categoryId === deletingId)).length}
         onConfirm={(id, destinationId) => {
           onDelete(id, destinationId)
           setDeletingId(null)
