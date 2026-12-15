@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import Modal from './Modal.jsx'
+import { useFormSubmission } from './useFormSubmission.js'
 import { isCategoryColor } from './plannerData.js'
 import { routineUsesCategory } from './routines.js'
 
@@ -28,6 +29,8 @@ function CategoryForm({ category, onSave, onStartDelete }) {
     setMessage(category ? '저장했어요.' : '카테고리를 추가했어요.')
   }
 
+  const submission = useFormSubmission(handleSubmit)
+
   function updateName(event) {
     setName(event.target.value)
     setInvalid(false)
@@ -35,7 +38,7 @@ function CategoryForm({ category, onSave, onStartDelete }) {
   }
 
   return (
-    <form className="category-form" onSubmit={handleSubmit} noValidate>
+    <form className="category-form" {...submission} noValidate>
       <label className="sr-only" htmlFor={`${formId}-name`}>{category ? `${category.name} 이름` : '새 카테고리 이름'}</label>
       <input
         id={`${formId}-name`}

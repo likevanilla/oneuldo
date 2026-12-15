@@ -9,6 +9,7 @@ import TodoEditor from './TodoEditor.jsx'
 import TodoList from './TodoList.jsx'
 import { getDateKey } from './dates.js'
 import { useStoredPlanner } from './useStoredPlanner.js'
+import { useToday } from './useToday.js'
 import './App.css'
 
 function createId() {
@@ -16,6 +17,7 @@ function createId() {
 }
 
 function App() {
+  const todayKey = useToday()
   const [selectedDate, setSelectedDate] = useState(() => new Date())
   const { planner, error, hasPendingChanges, dispatch, retrySave, reloadSaved } = useStoredPlanner()
   const [editor, setEditor] = useState(null)
@@ -93,6 +95,7 @@ function App() {
         <div className="planner-layout">
           <Calendar
             selectedDate={selectedDate}
+            todayKey={todayKey}
             onSelectDate={setSelectedDate}
             getDayTodos={getDayTodos}
             categories={categories}

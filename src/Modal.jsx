@@ -6,8 +6,13 @@ function Modal({ title, onDismiss, children }) {
 
   useEffect(() => {
     const dialog = dialogRef.current
+    const opener = document.activeElement
     dialog.showModal()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // React may remove the dialog before native focus restoration can run.
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
+    }
   }, [])
 
   return (

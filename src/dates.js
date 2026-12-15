@@ -42,3 +42,9 @@ export function getCalendarWeeks(month) {
     }),
   )
 }
+
+export function getDelayToNextDay(now) {
+  const nextDay = new Date(now)
+  nextDay.setHours(24, 0, 0, 0)
+  return Math.max(1, nextDay.getTime() - now.getTime())
+}

@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { getDateKey } from './dates.js'
+import { useFormSubmission } from './useFormSubmission.js'
 import { getLatestRoutineRule, getRoutineErrors, weekdayNames } from './routines.js'
 
 function RoutineForm({ categories, selectedDate, defaultWeekday, createId, onSave, routine }) {
@@ -46,8 +47,10 @@ function RoutineForm({ categories, selectedDate, defaultWeekday, createId, onSav
     return { 'aria-invalid': errors[field] ? true : undefined, 'aria-describedby': errors[field] ? formId + '-error' : undefined }
   }
 
+  const submission = useFormSubmission(submit)
+
   return (
-    <form className="routine-form" onSubmit={submit} noValidate>
+    <form className="routine-form" {...submission} noValidate>
       {routine && <p className="form-feedback">적용일 이전 일정과 이미 완료·수정·이동한 일정은 유지돼요. 적용일 이후에 예약한 규칙 변경·종료는 새 설정으로 바뀌어요.</p>}
       <label htmlFor={formId + '-title'}>반복 일정 제목</label>
       <input id={formId + '-title'} name="title" ref={titleInput} value={title} onChange={(event) => setTitle(event.target.value)} required {...errorProps('title')} />

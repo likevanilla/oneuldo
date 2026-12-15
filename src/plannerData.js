@@ -4,7 +4,7 @@ import { addRoutine, setRoutineCompleted, editRoutineOccurrence, skipRoutineOccu
 export function getTodoErrors(values, categories) {
   const errors = {}
 
-  if (!values.title.trim()) errors.title = '할 일 제목을 입력해 주세요.'
+  if (typeof values.title !== 'string' || !values.title.trim()) errors.title = '할 일 제목을 입력해 주세요.'
   if (!isDateKey(values.scheduledDate)) errors.scheduledDate = '올바른 날짜를 선택해 주세요.'
   if (!categories.some((category) => category.id === values.categoryId)) {
     errors.categoryId = '카테고리를 선택해 주세요.'
@@ -22,6 +22,7 @@ function saveTodo(state, { id, newId, values, now }) {
 
   const existingTodo = state.todos.find((todo) => todo.id === id)
   if (id && !existingTodo) return state
+  if (!id && (typeof newId !== 'string' || !newId.trim() || state.todos.some((todo) => todo.id === newId))) return state
 
   const timestamp = now.toISOString()
   const todo = {

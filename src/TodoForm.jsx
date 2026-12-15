@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { getTodoErrors } from './plannerData.js'
+import { useFormSubmission } from './useFormSubmission.js'
 
 function TodoForm({ categories, selectedDate, todo, onSave }) {
   const [title, setTitle] = useState(todo?.title ?? '')
@@ -31,10 +32,12 @@ function TodoForm({ categories, selectedDate, todo, onSave }) {
     }
   }
 
+  const submission = useFormSubmission(handleSubmit)
+
   if (!categories.length) return <p className="empty-state">할 일을 추가하려면 카테고리를 먼저 만들어 주세요.</p>
 
   return (
-    <form className={todo ? 'todo-form todo-edit-form' : 'todo-form'} onSubmit={handleSubmit} noValidate>
+    <form className={todo ? 'todo-form todo-edit-form' : 'todo-form'} {...submission} noValidate>
       <label htmlFor={`${formId}-title`} className={todo ? undefined : 'sr-only'}>할 일 제목</label>
       <input
         ref={titleInput}

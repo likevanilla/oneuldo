@@ -6,9 +6,8 @@ const monthFormatter = new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month
 const dayFormatter = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'full' })
 const maxVisibleCategories = 3
 
-function Calendar({ selectedDate, onSelectDate, getDayTodos, categories }) {
+function Calendar({ selectedDate, todayKey, onSelectDate, getDayTodos, categories }) {
   const [visibleMonth, setVisibleMonth] = useState(() => getMonthStart(selectedDate))
-  const todayKey = getDateKey(new Date())
   const selectedKey = getDateKey(selectedDate)
   const weeks = getCalendarWeeks(visibleMonth)
 
