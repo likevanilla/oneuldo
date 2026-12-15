@@ -1,7 +1,7 @@
 .planner {
-  max-width: 70rem;
+  max-width: 73rem;
   margin-inline: auto;
-  padding: 3rem 1.5rem 4rem;
+  padding: 0 2rem 3rem;
 }
 
 .app-header,
@@ -14,31 +14,68 @@
 }
 
 .app-header {
-  margin-bottom: 1.75rem;
+  min-height: 5.5rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid #d8d5cd;
 }
 
-.app-header-actions {
+.app-brand,
+.app-header-actions,
+.app-header-actions button,
+.storage-note,
+.completion-count,
+.todos-header h2,
+.routine-label {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 0.5rem;
 }
 
-.app-header h1 {
-  font-size: 2.125rem;
-  line-height: 1.18;
-  letter-spacing: -0.055em;
+.app-brand h1 {
+  font-size: 1.625rem;
+  font-weight: 800;
+  letter-spacing: -0.065em;
 }
 
 .tagline {
-  margin-top: 0.375rem;
+  margin-left: 0.5rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--control-border);
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 
-.storage-note,
-.completion-count {
-  color: var(--text-muted);
+.icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.app-header-actions button {
+  min-height: var(--control-height);
+  padding-inline: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
   font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.storage-note {
+  justify-content: center;
+  margin-top: 1.375rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.storage-note .icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 .storage-notice {
@@ -61,55 +98,76 @@
 
 .planner-layout {
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  align-items: start;
-  gap: 1.25rem;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 1.5rem;
 }
 
 .panel {
   min-width: 0;
-  padding: 1.5rem;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: var(--panel-radius);
+  box-shadow: 0 4px 16px rgb(57 50 38 / 3%);
 }
 
 .panel-header h2 {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   line-height: 1.35;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.045em;
+}
+
+.calendar-panel {
+  position: relative;
+  align-self: start;
+  padding-bottom: 1.5rem;
+}
+
+.skip-calendar {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border-radius: var(--control-radius);
+  color: var(--ink);
+}
+
+.skip-calendar:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 .calendar-controls {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
 }
 
 .calendar-controls button {
   display: grid;
   place-items: center;
-  min-height: 2.75rem;
-  padding: 0 0.625rem;
-  background: var(--surface);
-  border: 1px solid var(--control-border);
-  border-radius: 0.5rem;
+  min-height: var(--control-height);
+  width: var(--control-height);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--control-radius);
 }
 
 .calendar-controls .today-button {
-  margin-right: 0.25rem;
-  color: var(--accent);
+  width: auto;
+  margin-right: 0.5rem;
+  padding-inline: 0.875rem;
+  background: var(--canvas);
+  color: var(--ink);
   font-size: 0.875rem;
   font-weight: 700;
 }
 
-.calendar-controls .month-button {
-  width: 2.75rem;
-}
-
 .chevron {
-  width: 0.46rem;
-  height: 0.46rem;
+  width: 0.525rem;
+  height: 0.525rem;
   border-top: 2px solid currentColor;
   border-right: 2px solid currentColor;
   transform: rotate(45deg);
@@ -121,13 +179,13 @@
 
 .calendar-grid {
   width: 100%;
-  margin-top: 0.75rem;
+  margin-block: 1rem 1.25rem;
   table-layout: fixed;
-  border-spacing: 0.1875rem;
+  border-spacing: 0;
 }
 
 .calendar-grid th {
-  padding-block: 0.5rem;
+  padding-block: 0.625rem;
   color: var(--text-muted);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -138,29 +196,65 @@
 }
 
 .calendar-day {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  justify-items: center;
   align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
   width: 100%;
-  min-height: 3rem;
-  padding: 0.25rem;
-  background: var(--surface);
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
+  min-height: 3.625rem;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--control-radius);
+  font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
 }
 
-.calendar-day[aria-current='date'] {
-  border-color: var(--control-border);
+.day-face {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: min(2.875rem, 94%);
+  aspect-ratio: 1;
+}
+
+.day-ring {
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.day-face .day-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ring-track {
+  stroke-width: 2.5;
+  stroke-opacity: 0.34;
+}
+
+.ring-fill {
+  stroke-width: 4;
+}
+
+.day-number {
+  display: grid;
+  place-items: center;
+  width: 69%;
+  height: 69%;
+  line-height: 1;
+  border-radius: 50%;
+}
+
+.calendar-day[aria-current='date']:not([aria-pressed='true']) .day-number {
+  border: 1px dashed currentColor;
   font-weight: 700;
 }
 
-.calendar-day[aria-pressed='true'] {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent);
+.calendar-day[aria-pressed='true'] .day-number {
+  background: var(--ink);
+  color: var(--surface);
   font-weight: 700;
 }
 
@@ -168,45 +262,68 @@
   outline-offset: -2px;
 }
 
-.calendar-markers {
+.calendar-legend {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  margin: 0;
+  padding: 1.25rem 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.calendar-legend li {
   display: flex;
   align-items: center;
-  gap: 0.125rem;
-  min-height: 0.375rem;
+  gap: 0.375rem;
 }
 
-.category-dot {
-  flex: none;
-  width: 0.5625rem;
-  height: 0.5625rem;
-  border-radius: 50%;
+.calendar-legend .day-ring {
+  width: 1rem;
+  height: 1rem;
 }
 
-.calendar-marker {
-  width: 0.375rem;
-  height: 0.375rem;
-  border: 1px solid currentColor;
-  border-radius: 50%;
+.todos-panel {
+  display: flex;
+  flex-direction: column;
 }
 
-.calendar-marker[data-status='done'] {
-  background: currentColor;
+.todos-header {
+  min-height: var(--control-height);
 }
 
-.calendar-marker[data-status='mixed'] {
-  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+.todos-header time span {
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 500;
 }
 
-.calendar-overflow {
-  font-size: 0.625rem;
-  line-height: 0.375rem;
+.today-label {
+  padding: 0.1875rem 0.5rem;
+  border-radius: 0.5rem;
+  color: var(--ink);
+  background: var(--canvas);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+
+.completion-count {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.completion-count b {
+  color: var(--ink);
 }
 
 .todo-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 0.5rem;
-  margin: 1.125rem 0 1.375rem;
+  gap: 0.625rem;
+  margin: 1.375rem 0 1.5rem;
 }
 
 .todo-form input,
@@ -214,14 +331,23 @@
 .add-button,
 .secondary-button,
 .danger-button,
+.routine-form > input,
+.routine-form > select,
 .category-form input,
 .category-transfer select {
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: var(--control-height);
   padding: 0.5rem 0.75rem;
   background: var(--surface);
   border: 1px solid var(--control-border);
-  border-radius: 0.5rem;
+  border-radius: var(--control-radius);
+}
+
+.todo-form:not(.todo-edit-form) input,
+.todo-form:not(.todo-edit-form) select {
+  min-height: 3rem;
+  background-color: var(--field);
+  border-color: #d8d5cd;
 }
 
 .todo-form input::placeholder {
@@ -229,47 +355,78 @@
 }
 
 .todo-form [aria-invalid='true'],
-.category-form [aria-invalid='true'] {
-  border-color: #aa3039;
+.category-form [aria-invalid='true'],
+.routine-form [aria-invalid='true'] {
+  box-shadow: 0 0 0 1px var(--danger);
+  border-color: var(--danger);
 }
 
 .todo-form select {
-  max-width: 10rem;
+  max-width: 8rem;
   text-overflow: ellipsis;
 }
 
 .add-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem;
   min-width: 3.5rem;
-  color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
+  padding-inline: 1rem;
+  color: var(--surface);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
   font-weight: 700;
 }
 
-.form-error {
+.add-button .icon {
+  stroke-width: 2.3;
+}
+
+.form-error,
+.form-feedback {
   grid-column: 1 / -1;
-  color: #a52432;
   font-size: 0.875rem;
+}
+
+.form-error {
+  color: var(--danger);
 }
 
 .form-feedback {
-  grid-column: 1 / -1;
   color: var(--text-muted);
-  font-size: 0.875rem;
 }
 
 .todo-group + .todo-group {
-  margin-top: 1.125rem;
+  margin-top: 1.25rem;
 }
 
 .todo-group h3 {
   display: flex;
   align-items: center;
+  width: fit-content;
+  max-width: 100%;
   gap: 0.5rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.9375rem;
-  overflow-wrap: anywhere;
+  padding: 0.3rem 0.75rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--category-color) 10%, var(--surface));
+  font-size: 0.875rem;
+}
+
+.category-dot {
+  flex: none;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--category-indicator);
+}
+
+.category-count {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 .todo-group ul {
@@ -283,7 +440,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.375rem;
-  min-height: 2.75rem;
+  min-height: 3.375rem;
 }
 
 .todo-item + .todo-item {
@@ -292,25 +449,44 @@
 
 .todo-title {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .todo-toggle {
   display: flex;
   align-items: center;
   flex: 1;
-  gap: 0.625rem;
+  gap: 0.75rem;
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: var(--control-height);
+  padding-block: 0.5rem;
   cursor: pointer;
 }
 
 .todo-toggle input {
   flex: none;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
-  accent-color: var(--accent);
+  appearance: none;
+  border: 1.5px solid #89857b;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.todo-toggle input:checked {
+  background: var(--category-indicator);
+  border-color: var(--category-indicator);
+}
+
+.todo-toggle input:checked::after {
+  content: '';
+  display: block;
+  width: 0.55rem;
+  height: 0.275rem;
+  margin: 0.25rem auto 0;
+  border: solid var(--surface);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
 }
 
 .todo-toggle input:checked + .todo-title {
@@ -318,14 +494,26 @@
   text-decoration: line-through;
 }
 
+.routine-label {
+  flex: none;
+  gap: 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.routine-label .icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
 .todo-menu-button {
   flex: none;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--control-height);
+  height: var(--control-height);
   padding: 0;
   background: transparent;
-  border: 1px solid transparent;
-  border-radius: 0.5rem;
+  border: 0;
+  border-radius: var(--control-radius);
   color: var(--text-muted);
   font-size: 1.25rem;
   font-weight: 700;
@@ -333,13 +521,43 @@
 
 .empty-state {
   padding-block: 1.5rem;
-  border-top: 1px solid var(--border);
   color: var(--text-muted);
+  font-size: 0.875rem;
   text-align: center;
 }
 
-.todos-header + .empty-state {
-  margin-top: 1rem;
+.empty-todos {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  flex: 1;
+  min-height: 15rem;
+  padding-bottom: 3rem;
+}
+
+.empty-todos::before {
+  content: '';
+  width: 9rem;
+  height: 7rem;
+  margin-bottom: 1.25rem;
+  background: url('./assets/empty-list.svg') center / contain no-repeat;
+}
+
+.empty-todos strong {
+  margin-bottom: 0.375rem;
+  color: var(--ink);
+  font-size: 1.125rem;
+}
+
+@media (forced-colors: active) {
+  .todo-toggle input {
+    appearance: auto;
+  }
+
+  .calendar-day[aria-pressed='true'] .day-number {
+    outline: 2px solid Highlight;
+  }
 }
 
 .secondary-button,
@@ -348,12 +566,12 @@
 }
 
 .danger-button {
-  color: #a52432;
+  color: var(--danger);
 }
 
 .danger-button:disabled {
   color: var(--text-muted);
-  background: #f1f2f6;
+  background: var(--canvas);
   cursor: default;
 }
 
@@ -363,12 +581,12 @@
   padding: 1.25rem;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: var(--panel-radius);
   color: inherit;
 }
 
 .app-modal::backdrop {
-  background: rgb(35 38 55 / 40%);
+  background: rgb(36 34 30 / 40%);
 }
 
 .modal-header,
@@ -393,6 +611,7 @@
 }
 
 .modal-actions {
+  flex-wrap: wrap;
   justify-content: flex-end;
   margin-top: 1rem;
 }
@@ -438,7 +657,7 @@
 }
 
 .category-form input[type='color'] {
-  width: 2.75rem;
+  width: var(--control-height);
   padding: 0.375rem;
   cursor: pointer;
 }
@@ -456,73 +675,6 @@
   margin-top: 1rem;
 }
 
-@media (hover: hover) {
-  .calendar-controls button:hover,
-  .calendar-day:not([aria-pressed='true']):hover,
-  .secondary-button:hover,
-  .todo-menu-button:hover {
-    background: var(--accent-soft);
-  }
-
-  .add-button:hover {
-    background: #413383;
-  }
-}
-
-@media (max-width: 49rem) {
-  .planner {
-    max-width: 36rem;
-    padding: 1.75rem 1rem 3rem;
-  }
-
-  .app-header {
-    margin-bottom: 1.25rem;
-  }
-
-  .planner-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
-  }
-
-  .panel {
-    padding: 1rem;
-  }
-}
-
-@media (max-width: 29rem) {
-  .calendar-panel {
-    padding-inline: 0.75rem;
-  }
-
-  .calendar-grid {
-    border-spacing: 0;
-  }
-
-  .todo-form {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .todo-form input {
-    grid-column: 1 / -1;
-  }
-
-  .todo-form select {
-    max-width: 100%;
-  }
-
-  .category-form input:not([type='color']) {
-    grid-column: 1 / -1;
-  }
-
-  .category-form {
-    grid-template-columns: auto auto minmax(0, 1fr);
-  }
-
-  .category-form .danger-button {
-    justify-self: start;
-  }
-}
-
 .routine-form {
   display: grid;
   gap: 0.5rem;
@@ -530,17 +682,7 @@
 
 .routine-form > input,
 .routine-form > select {
-  min-width: 0;
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--surface);
-  border: 1px solid var(--control-border);
-  border-radius: 0.5rem;
-}
-
-.routine-form [aria-invalid='true'] {
-  border-color: #aa3039;
 }
 
 .routine-weekdays {
@@ -559,7 +701,7 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  min-height: 2.75rem;
+  min-height: var(--control-height);
   cursor: pointer;
 }
 
@@ -570,17 +712,11 @@
 .routine-form input[type='checkbox'] {
   width: 1.125rem;
   height: 1.125rem;
-  accent-color: var(--accent);
+  accent-color: var(--ink);
 }
 
 .routine-form .add-button {
   justify-self: end;
-}
-
-.routine-label {
-  flex: none;
-  color: var(--text-muted);
-  font-size: 0.75rem;
 }
 
 .routine-list-section {
@@ -609,6 +745,196 @@
   margin-top: 0.5rem;
 }
 
-.routine-form + .routine-list-section {
-  margin-top: 1.25rem;
+@media (hover: hover) {
+  .app-header-actions button:hover,
+  .calendar-controls button:hover,
+  .calendar-day:not([aria-pressed='true']):hover .day-number,
+  .secondary-button:hover,
+  .todo-menu-button:hover {
+    background: var(--canvas);
+    color: var(--ink);
+  }
+
+  .calendar-controls .today-button:hover {
+    background: var(--canvas-hover);
+  }
+
+  .add-button:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+}
+
+@media (max-width: 56rem) {
+  .planner {
+    max-width: 38rem;
+    padding: 0 1rem 2rem;
+  }
+
+  .app-header {
+    min-height: 4.5rem;
+    margin-bottom: 1rem;
+    gap: 0.5rem;
+  }
+
+  .app-brand h1 {
+    font-size: 1.375rem;
+  }
+
+  .app-brand svg {
+    width: 1.875rem;
+    height: 1.875rem;
+  }
+
+  .tagline {
+    display: none;
+  }
+
+  .app-header-actions button {
+    padding-inline: 0.5rem;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .planner-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .panel {
+    padding: 1.125rem;
+  }
+
+  .calendar-grid {
+    margin-block: 0.375rem 0.875rem;
+  }
+
+  .calendar-day {
+    min-height: 3rem;
+  }
+
+  .day-face {
+    width: min(2.5rem, 94%);
+  }
+
+  .calendar-legend {
+    gap: 1.25rem;
+    padding-top: 0.875rem;
+    font-size: 0.75rem;
+  }
+
+  .empty-todos {
+    min-height: 12rem;
+    padding-block: 1rem 2rem;
+  }
+
+  .empty-todos::before {
+    width: 7rem;
+    height: 5.5rem;
+    margin-bottom: 0.875rem;
+  }
+}
+
+@media (max-width: 29rem) {
+  .planner {
+    padding-inline: 0.75rem;
+  }
+
+  .app-header {
+    min-height: 4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .app-header-actions {
+    gap: 0;
+  }
+
+  .app-header-actions button {
+    gap: 0.375rem;
+    padding-inline: 0.375rem;
+    font-size: 0.8125rem;
+  }
+
+  .manage-label {
+    display: none;
+  }
+
+  .planner-layout {
+    gap: 0.75rem;
+  }
+
+  .panel {
+    padding: 0.875rem;
+    border-radius: 1rem;
+  }
+
+  .panel-header {
+    gap: 0.375rem;
+  }
+
+  .panel-header h2 {
+    font-size: 1.125rem;
+  }
+
+  .todos-header {
+    min-height: 2rem;
+  }
+
+  .todos-header time span {
+    font-size: 0.875rem;
+  }
+
+  .completion-count {
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+  }
+
+  .calendar-controls .today-button {
+    margin-right: 0;
+    padding-inline: 0.625rem;
+  }
+
+  .calendar-day {
+    min-height: var(--control-height);
+  }
+
+  .todo-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-block: 0.875rem 1.125rem;
+    gap: 0.5rem;
+  }
+
+  .todo-form input {
+    grid-column: 1 / -1;
+  }
+
+  .todo-form select {
+    max-width: 100%;
+  }
+
+  .category-form input:not([type='color']) {
+    grid-column: 1 / -1;
+  }
+
+  .category-form {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .category-form .danger-button {
+    justify-self: start;
+  }
+
+  .app-modal {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .app-header-actions .icon {
+    display: none;
+  }
+
+  .calendar-header h2 {
+    font-size: 1rem;
+  }
 }

@@ -44,7 +44,7 @@ function TodoForm({ categories, selectedDate, todo, onSave }) {
         id={`${formId}-title`}
         name="title"
         type="text"
-        placeholder="할 일 제목"
+        placeholder={todo ? '할 일 제목' : '할 일을 입력해 주세요'}
         value={title}
         required
         aria-invalid={errors.title ? true : undefined}
@@ -88,7 +88,10 @@ function TodoForm({ categories, selectedDate, todo, onSave }) {
       >
         {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
-      <button type="submit" className="add-button">{todo ? '저장' : '추가'}</button>
+      <button type="submit" className="add-button">
+        {!todo && <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}
+        {todo ? '저장' : '추가'}
+      </button>
       {Object.values(errors).some(Boolean) && (
         <p id={`${formId}-error`} className="form-error" role="alert">{Object.values(errors).filter(Boolean).join(' ')}</p>
       )}

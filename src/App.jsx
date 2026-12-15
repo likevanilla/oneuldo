@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Calendar from './Calendar.jsx'
 import CategoryManager from './CategoryManager.jsx'
+import { BrandMark, CategoryIcon, DeviceIcon, RepeatIcon } from './PlannerIcons.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import RoutineManager from './RoutineManager.jsx'
 import { getTodosForDate, getRoutineOccurrence, hasRoutineConflict } from './routines.js'
@@ -74,17 +75,19 @@ function App() {
   return (
     <main className="planner">
       <header className="app-header">
-        <div>
+        <div className="app-brand">
+          <BrandMark />
           <h1>오늘두</h1>
           <p className="tagline">오늘도, 하나씩.</p>
         </div>
         {planner && (
           <div className="app-header-actions">
-            {!error && <p className="storage-note">이 브라우저에 자동 저장돼요</p>}
-            <button type="button" className="secondary-button" onClick={() => setManagingCategories(true)}>
-              카테고리 관리
+            <button type="button" aria-label="카테고리 관리" aria-haspopup="dialog" onClick={() => setManagingCategories(true)}>
+              <CategoryIcon />
+              <span>카테고리<span className="manage-label"> 관리</span></span>
             </button>
-            <button type="button" className="secondary-button" onClick={() => setManagingRoutines(true)}>
+            <button type="button" aria-haspopup="dialog" onClick={() => setManagingRoutines(true)}>
+              <RepeatIcon />
               반복 일정
             </button>
           </div>
@@ -104,6 +107,7 @@ function App() {
           />
           <TodoList
             selectedDate={selectedDate}
+            isToday={dateKey === todayKey}
             todos={getDayTodos(dateKey)}
             categories={categories}
             onAddTodo={addTodo}
@@ -113,6 +117,13 @@ function App() {
             onEditTodo={(todo) => setEditor({ id: todo.id, routineId: todo.routineId, occurrenceDate: todo.occurrenceDate, copyId: createId() })}
           />
         </div>
+      )}
+
+      {planner && !error && (
+        <p className="storage-note">
+          <DeviceIcon />
+          이 브라우저에 자동 저장돼요
+        </p>
       )}
 
       {editingTodo && (

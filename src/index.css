@@ -1,15 +1,26 @@
 :root {
-  font-family: system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  color: #232637;
-  background: #f6f7fb;
-  line-height: 1.5;
-
-  --text-muted: #606579;
-  --border: #dfe2ec;
-  --control-border: #858ba1;
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --ink: #372b26;
+  --text-muted: #695f59;
+  --border: #e6e3dc;
+  --control-border: #bab6ad;
   --surface: #fff;
-  --accent: #50419d;
-  --accent-soft: #efecfb;
+  --canvas: #f0eee9; /* Cloud Dancer */
+  --canvas-hover: #dfdbd2;
+  --accent: #a47864; /* Mocha Mousse */
+  --accent-strong: #926550; /* Darker mocha for white labels */
+  --accent-hover: #79503e;
+  --field: #faf9f7;
+  --danger: #ac303f;
+  --panel-radius: 1.25rem;
+  --control-radius: 0.75rem;
+  --control-height: 2.75rem;
+  color: var(--ink);
+  background: var(--canvas);
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 * {
@@ -28,6 +39,7 @@ button,
 input,
 select {
   font: inherit;
+  letter-spacing: inherit;
   color: inherit;
 }
 
@@ -36,7 +48,7 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
