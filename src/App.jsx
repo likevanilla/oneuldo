@@ -62,6 +62,15 @@ function App() {
     reloadSaved()
   }
 
+  const storageNotice = error && (
+    <StorageNotice
+      error={error}
+      hasPendingChanges={hasPendingChanges}
+      onRetrySave={retrySave}
+      onReload={reloadPlanner}
+    />
+  )
+
   return (
     <main className="planner">
       <header className="app-header">
@@ -82,14 +91,7 @@ function App() {
         )}
       </header>
 
-      {error && (
-        <StorageNotice
-          error={error}
-          hasPendingChanges={hasPendingChanges}
-          onRetrySave={retrySave}
-          onReload={reloadPlanner}
-        />
-      )}
+      {!managingCategories && !managingRoutines && storageNotice}
 
       {planner && (
         <div className="planner-layout">
@@ -141,6 +143,7 @@ function App() {
 
       {managingRoutines && (
         <RoutineManager
+          storageNotice={storageNotice}
           categories={categories}
           routines={routines}
           overrides={overrides}
@@ -156,6 +159,7 @@ function App() {
 
       {managingCategories && (
         <CategoryManager
+          storageNotice={storageNotice}
           categories={categories}
           todos={todos}
           routines={routines}

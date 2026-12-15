@@ -26,7 +26,7 @@ function CategoryForm({ category, onSave, onStartDelete }) {
     onSave(category?.id, trimmedName, color)
     setName(category ? trimmedName : '')
     setInvalid(false)
-    setMessage(category ? '저장했어요.' : '카테고리를 추가했어요.')
+    setMessage(category ? '카테고리를 수정했어요.' : '카테고리를 추가했어요.')
   }
 
   const submission = useFormSubmission(handleSubmit)
@@ -107,7 +107,7 @@ function CategoryDeletion({ category, categories, todoCount, routineCount, onCon
   )
 }
 
-function CategoryManager({ categories, todos, routines, overrides, onSave, onDelete, onDismiss }) {
+function CategoryManager({ storageNotice, categories, todos, routines, overrides, onSave, onDelete, onDismiss }) {
   const [deletingId, setDeletingId] = useState(null)
   const deletingCategory = categories.find((category) => category.id === deletingId)
 
@@ -131,6 +131,7 @@ function CategoryManager({ categories, todos, routines, overrides, onSave, onDel
 
   return (
     <Modal title="카테고리 관리" onDismiss={onDismiss}>
+      {storageNotice}
       <h3>카테고리 추가</h3>
       <CategoryForm onSave={onSave} />
       {categories.length > 0 && (

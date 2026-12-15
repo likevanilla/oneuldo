@@ -35,6 +35,18 @@ export function useStoredPlanner() {
     updateSession({ ...current, error: stored.status === 'read-error' ? 'read-error' : 'conflict' })
   }), [updateSession])
 
+  useEffect(() => {
+    if (!session.hasPendingChanges) return
+
+    function warnBeforeLeaving(event) {
+      event.preventDefault()
+      event.returnValue = true
+    }
+
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
+  }, [session.hasPendingChanges])
+
   function persistChanges(planner) {
     const current = currentSession.current
     const saved = savePlannerStorage(planner, current.savedRaw)

@@ -26,7 +26,7 @@ function RoutineStop({ routine, onSave, onDismiss }) {
   )
 }
 
-function RoutineManager({ categories, routines, overrides, selectedDate, defaultWeekday, createId, onAdd, onRevise, onRestore, onDismiss }) {
+function RoutineManager({ storageNotice, categories, routines, overrides, selectedDate, defaultWeekday, createId, onAdd, onRevise, onRestore, onDismiss }) {
   const [editingId, setEditingId] = useState(null)
   const [stoppingId, setStoppingId] = useState(null)
   const editing = routines.find((routine) => routine.id === editingId)
@@ -41,6 +41,7 @@ function RoutineManager({ categories, routines, overrides, selectedDate, default
   if (stopping) return <RoutineStop routine={stopping} onDismiss={() => setStoppingId(null)} onSave={(values) => { onRevise(stopping.id, values, true); setStoppingId(null) }} />
   return (
     <Modal title="반복 일정" onDismiss={onDismiss}>
+      {storageNotice}
       {categories.length === 0 ? <p className="empty-state">반복 일정을 추가하려면 카테고리를 먼저 만들어 주세요.</p> : (
         <RoutineForm categories={categories} selectedDate={selectedDate} defaultWeekday={defaultWeekday} createId={createId} onSave={onAdd} />
       )}

@@ -14,7 +14,7 @@ function StorageNotice({ error, hasPendingChanges, onRetrySave, onReload }) {
     <section className="storage-notice" aria-label="저장 오류">
       <div role="alert">
         <p>{messages[error]}</p>
-        {hasPendingChanges && <p>이 탭의 변경 사항은 아직 저장되지 않았어요.</p>}
+        {hasPendingChanges && <p>아직 저장되지 않은 변경 사항이 있어요. 새로고침하거나 탭을 닫으면 변경 사항이 사라질 수 있어요.</p>}
       </div>
       {canRetrySave ? (
         <button type="button" className="secondary-button" onClick={onRetrySave}>저장 다시 시도</button>

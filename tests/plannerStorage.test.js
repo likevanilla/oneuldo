@@ -227,3 +227,23 @@ test('rule history and moved, excluded, completed occurrences survive a full sto
     assert.equal(broken.raw, raw)
   }
 })
+
+test('rejects broken links in upgraded data before showing an unsavable planner', () => {
+  const rule = {
+    id: 'legacy', title: '매일 걷기', categoryId: 'health', frequency: 'daily', weekdays: [],
+    startDate: '2026-12-01', endDate: null, createdAt: timestamp, updatedAt: timestamp,
+  }
+  const record = {
+    routineId: rule.id, occurrenceDate: '2026-12-11', completedAt: timestamp, updatedAt: timestamp,
+  }
+  for (const invalid of [
+    { schemaVersion: 1, categories: data.categories, todos: [{ ...todo, sourceRoutineId: 'missing' }] },
+    { ...snapshot, schemaVersion: 2, routines: [rule], overrides: [{ ...record, categoryId: 'missing' }] },
+    { ...snapshot, todos: [{ ...todo, routineId: 'missing' }] },
+  ]) {
+    const raw = JSON.stringify(invalid)
+    const storage = createStorage(raw)
+    assert.deepEqual(loadPlannerStorage(() => storage), { status: 'invalid-data', raw })
+    assert.equal(storage.raw, raw)
+  }
+})

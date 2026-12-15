@@ -37,6 +37,7 @@ function isCategory(category) {
 function isTodo(todo, categoryIds) {
   return isRecord(todo)
     && isNonEmptyString(todo.id)
+    && todo.routineId === undefined
     && isNonEmptyString(todo.title)
     && categoryIds.has(todo.categoryId)
     && typeof todo.scheduledDate === 'string'
@@ -67,10 +68,10 @@ function hasValidLegacyRoutines({ categories, routines, overrides }) {
   }
   const occurrenceIds = new Set()
   for (const override of overrides) {
-    if (!isRecord(override)) return false
+    if (!isRecord(override) || !isNonEmptyString(override.routineId) || !isDateKey(override.occurrenceDate)) return false
     const routine = routineMap.get(override.routineId)
     const key = JSON.stringify([override.routineId, override.occurrenceDate])
-    if (!routine || typeof override.occurrenceDate !== 'string' || !occursOnDate({ ...routine, revisions: [] }, override.occurrenceDate)
+    if (!routine || !occursOnDate({ ...routine, revisions: [] }, override.occurrenceDate)
       || occurrenceIds.has(key) || !isTimestamp(override.completedAt) || !isTimestamp(override.updatedAt)) return false
     occurrenceIds.add(key)
   }
@@ -98,10 +99,10 @@ function hasValidRoutines({ categories, todos, routines, overrides }) {
   const categoryIds = new Set(categories.map((category) => category.id))
   const occurrenceIds = new Set()
   for (const override of overrides) {
-    if (!isRecord(override)) return false
+    if (!isRecord(override) || !isNonEmptyString(override.routineId) || !isDateKey(override.occurrenceDate)) return false
     const routine = routineMap.get(override.routineId)
     const key = JSON.stringify([override.routineId, override.occurrenceDate])
-    if (!routine || !isDateKey(override.occurrenceDate) || override.occurrenceDate < routine.startDate
+    if (!routine || override.occurrenceDate < routine.startDate
       || !isDateKey(override.scheduledDate) || !isNonEmptyString(override.title)
       || !categoryIds.has(override.categoryId) || !['daily', 'weekly'].includes(override.frequency)
       || typeof override.skipped !== 'boolean' || occurrenceIds.has(key)
@@ -154,13 +155,11 @@ export function loadPlannerStorage(getStorage = getBrowserStorage) {
   if (![1, 2, schemaVersion].includes(snapshot.schemaVersion)) return { status: 'unsupported-version', raw }
   if (!hasValidPlannerData(snapshot)) return { status: 'invalid-data', raw }
   if (snapshot.schemaVersion === 2 && !hasValidLegacyRoutines(snapshot)) return { status: 'invalid-data', raw }
-  if (snapshot.schemaVersion === schemaVersion && !hasValidRoutines(snapshot)) return { status: 'invalid-data', raw }
 
-  return {
-    status: 'loaded',
-    raw,
-    planner: upgradePlanner(snapshot),
-  }
+  // Migrated records must meet the same reference checks as a fresh save.
+  const planner = upgradePlanner(snapshot)
+  if (!hasValidRoutines(planner)) return { status: 'invalid-data', raw }
+  return { status: 'loaded', raw, planner }
 }
 
 export function savePlannerStorage(planner, savedRaw, getStorage = getBrowserStorage) {
