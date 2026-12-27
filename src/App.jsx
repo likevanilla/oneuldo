@@ -1,13 +1,16 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Calendar from './Calendar.jsx'
 import CategoryManager from './CategoryManager.jsx'
-import { BrandMark, CategoryIcon, DeviceIcon, RepeatIcon } from './PlannerIcons.jsx'
+import Modal from './Modal.jsx'
+import PlannerHeader from './PlannerHeader.jsx'
+import TodoForm from './TodoForm.jsx'
 import StorageNotice from './StorageNotice.jsx'
 import RoutineManager from './RoutineManager.jsx'
 import { getTodosForDate, getRoutineOccurrence, hasRoutineConflict } from './routines.js'
 import RoutineOccurrenceEditor from './RoutineOccurrenceEditor.jsx'
 import TodoEditor from './TodoEditor.jsx'
 import TodoList from './TodoList.jsx'
+import { getDayProgress } from './dayProgress.js'
 import { getDateKey } from './dates.js'
 import { useStoredPlanner } from './useStoredPlanner.js'
 import { useToday } from './useToday.js'
@@ -21,6 +24,10 @@ function App() {
   const todayKey = useToday()
   const [selectedDate, setSelectedDate] = useState(() => new Date())
   const { planner, error, hasPendingChanges, dispatch, retrySave, reloadSaved } = useStoredPlanner()
+  const [weekly, setWeekly] = useState(() => window.matchMedia('(max-width: 56rem)').matches)
+  const [cards, setCards] = useState(false)
+  const addTitle = useRef(null)
+  const [addingCategory, setAddingCategory] = useState(null)
   const [editor, setEditor] = useState(null)
   const [managingCategories, setManagingCategories] = useState(false)
   const [managingRoutines, setManagingRoutines] = useState(false)
@@ -29,9 +36,11 @@ function App() {
   const editingOccurrence = editor?.routineId && planner && getRoutineOccurrence(planner, editor.routineId, editor.occurrenceDate)
   const dateKey = getDateKey(selectedDate)
   const getDayTodos = (key) => getTodosForDate(planner, key)
+  const progress = planner && getDayProgress(getDayTodos(dateKey), categories)
 
   function addTodo(values) {
     dispatch({ type: 'save-todo', newId: createId(), values, now: new Date() })
+    setAddingCategory(null)
   }
 
   function editTodo(values) {
@@ -60,6 +69,7 @@ function App() {
     setEditor(null)
     setManagingCategories(false)
     setManagingRoutines(false)
+    setAddingCategory(null)
     reloadSaved()
   }
 
@@ -74,25 +84,23 @@ function App() {
 
   return (
     <main className="planner">
-      <header className="app-header">
-        <div className="app-brand">
-          <BrandMark />
-          <h1>오늘두</h1>
-          <p className="tagline">오늘도, 하나씩.</p>
-        </div>
-        {planner && (
-          <div className="app-header-actions">
-            <button type="button" aria-label="카테고리 관리" aria-haspopup="dialog" onClick={() => setManagingCategories(true)}>
-              <CategoryIcon />
-              <span>카테고리<span className="manage-label"> 관리</span></span>
-            </button>
-            <button type="button" aria-haspopup="dialog" onClick={() => setManagingRoutines(true)}>
-              <RepeatIcon />
-              반복 일정
-            </button>
-          </div>
-        )}
-      </header>
+      {planner ? (
+        <PlannerHeader
+          todayKey={todayKey}
+          progress={progress}
+          weekly={weekly}
+          cards={cards}
+          onToday={() => setSelectedDate(new Date())}
+          onAdd={() => {
+            if (categories.length) setAddingCategory(categories[0].id)
+            else setManagingCategories(true)
+          }}
+          onTogglePeriod={() => setWeekly(!weekly)}
+          onToggleCards={() => setCards(!cards)}
+          onCategories={() => setManagingCategories(true)}
+          onRoutines={() => setManagingRoutines(true)}
+        />
+      ) : <h1>오늘두</h1>}
 
       {!managingCategories && !managingRoutines && storageNotice}
 
@@ -103,14 +111,18 @@ function App() {
             todayKey={todayKey}
             onSelectDate={setSelectedDate}
             getDayTodos={getDayTodos}
+            weekly={weekly}
+            onTogglePeriod={() => setWeekly(!weekly)}
             categories={categories}
           />
           <TodoList
             selectedDate={selectedDate}
-            isToday={dateKey === todayKey}
-            todos={getDayTodos(dateKey)}
+            progress={progress}
             categories={categories}
-            onAddTodo={addTodo}
+            onAddTodo={setAddingCategory}
+            cards={cards}
+            onToggleCards={() => setCards(!cards)}
+            onManage={() => setManagingCategories(true)}
             onSetCompleted={(todo, completed) => dispatch(todo.routineId
               ? { type: 'set-routine-completed', routineId: todo.routineId, occurrenceDate: todo.occurrenceDate, completed, now: new Date() }
               : { type: 'set-completed', id: todo.id, completed, now: new Date() })}
@@ -119,11 +131,10 @@ function App() {
         </div>
       )}
 
-      {planner && !error && (
-        <p className="storage-note">
-          <DeviceIcon />
-          이 브라우저에 자동 저장돼요
-        </p>
+      {addingCategory && (
+        <Modal initialFocus={addTitle} title={`${selectedDate.getMonth() + 1}월 ${selectedDate.getDate()}일 할 일 추가`} onDismiss={() => setAddingCategory(null)}>
+          <TodoForm titleRef={addTitle} categories={categories} defaultCategoryId={addingCategory} selectedDate={dateKey} onSave={addTodo} />
+        </Modal>
       )}
 
       {editingTodo && (

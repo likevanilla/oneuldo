@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 import { URL } from 'node:url'
 import { test } from 'node:test'
-import { addDays, getCalendarWeeks, getDateKey, getDelayToNextDay, getMonthStart, isDateKey } from '../src/dates.js'
+import { addDays, changeMonth, getWeek, getCalendarWeeks, getDateKey, getDelayToNextDay, getMonthStart, isDateKey } from '../src/dates.js'
 
 test('calendar dates validate leap years, early years and malformed values', () => {
   for (const valid of ['0001-01-01', '2000-02-29', '2028-02-29', '9999-12-31']) assert.equal(isDateKey(valid), true)
@@ -70,4 +70,17 @@ test('local tomorrow and midnight remain correct across timezones and daylight-s
     const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], { env: { ...process.env, TZ: zone }, encoding: 'utf8' })
     assert.equal(result.status, 0, zone + ': ' + result.stderr)
   }
+})
+
+test('week starts on Sunday and navigation keeps valid local dates across years and leap days', () => {
+  const thursday = new Date(2026, 11, 31, 16)
+  const week = getWeek(thursday)
+  assert.deepEqual(week.map(getDateKey), [
+    '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02',
+  ])
+  assert.deepEqual(getWeek(week[0]), week)
+  assert.equal(getDateKey(changeMonth(thursday, 1)), '2027-01-31')
+  assert.equal(getDateKey(changeMonth(new Date(2028, 2, 31), -1)), '2028-02-29')
+  assert.equal(getDateKey(changeMonth(new Date(2026, 0, 30), 1)), '2026-02-28')
+  assert.equal(getDateKey(thursday), '2026-12-31')
 })

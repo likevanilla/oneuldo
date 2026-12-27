@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 
-function Modal({ title, onDismiss, children }) {
+function Modal({ title, onDismiss, initialFocus, children }) {
   const dialogRef = useRef(null)
   const titleId = useId()
 
@@ -8,12 +8,13 @@ function Modal({ title, onDismiss, children }) {
     const dialog = dialogRef.current
     const opener = document.activeElement
     dialog.showModal()
+    initialFocus?.current?.focus()
     return () => {
       dialog.close()
       // React may remove the dialog before native focus restoration can run.
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
-  }, [])
+  }, [initialFocus])
 
   return (
     <dialog

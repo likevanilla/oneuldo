@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { getDayProgress, getRingSegments } from '../src/dayProgress.js'
+import { getCloverFill, getDayProgress } from '../src/dayProgress.js'
 import { createInitialPlanner } from '../src/initialPlanner.js'
 import { addRoutine, editRoutineOccurrence, getTodosForDate, setRoutineCompleted, skipRoutineOccurrence } from '../src/routines.js'
 
@@ -9,44 +9,34 @@ const initial = createInitialPlanner(now)
 const { categories } = initial
 const task = (categoryId, done = false) => ({ categoryId, completedAt: done ? now.toISOString() : null })
 
-test('empty dates have no ring, and one category fills exactly one uninterrupted turn', () => {
-  assert.deepEqual(getRingSegments(getDayProgress([], categories)), [])
+test('counts empty, pending, partially completed and fully completed dates', () => {
+  assert.deepEqual(getDayProgress([], categories), { groups: [], completed: 0, total: 0 })
   for (const completed of [0, 1, 2]) {
     const todos = [task('study', completed >= 1), task('study', completed === 2)]
     const progress = getDayProgress(todos, categories)
-    const [segment] = getRingSegments(progress)
+    assert.equal(progress.total, 2)
     assert.equal(progress.completed, completed)
-    assert.equal(segment.start, 0)
-    assert.equal(segment.length, 100)
-    assert.equal(segment.filled, completed * 50)
+    assert.equal(progress.groups[0].completed, completed)
   }
 })
 
-test('segments follow list order, scale by task count and keep their positions when toggled', () => {
+test('groups tasks and completion counts in list order', () => {
   const todos = [task('health'), task('study', true), task('study'), task('life', true)]
-  const state = getDayProgress(todos, categories)
-  assert.deepEqual(state.groups.map((group) => group.items), [[todos[1], todos[2]], [todos[3]], [todos[0]]])
-  const [study, life, health] = getRingSegments(state)
-  assert.equal(study.length, life.length * 2)
-  assert.equal(study.filled, life.filled)
-  assert.equal(health.filled, 0)
-  assert.ok(study.start + study.length < life.start && life.start + life.length < health.start)
-  assert.ok(health.start + health.length <= 100)
-
-  const changed = getDayProgress([task('health', true), ...todos.slice(1)], categories)
-  assert.deepEqual(getRingSegments(changed), [study, life, { ...health, filled: health.length }])
+  const { groups } = getDayProgress(todos, categories)
+  assert.deepEqual(groups.map((group) => group.items), [[todos[1], todos[2]], [todos[3]], [todos[0]]])
+  assert.deepEqual(groups.map((group) => group.completed), [1, 1, 0])
 })
 
-test('keeps every category, including duplicate and near-white colors, without changing saved values', () => {
+test('clovers keep duplicate colors and darken bright colors without changing saved values', () => {
   const extra = [...categories, { id: 'four', color: '#ffffff' }, { id: 'five', color: categories[0].color }]
   const todos = extra.map(({ id }) => task(id, true))
-  const segments = getRingSegments(getDayProgress(todos, extra))
-  assert.deepEqual(segments.map(({ id }) => id), extra.map(({ id }) => id))
-  assert.equal(segments[0].color, segments[4].color)
-  assert.equal(segments[0].color, categories[0].color)
-  assert.notEqual(segments[3].color, '#ffffff')
+  const progress = getDayProgress(todos, extra)
+  assert.deepEqual(progress.groups.map(({ category }) => category.id), extra.map(({ id }) => id))
+  const fill = getCloverFill(progress)
+  assert.ok(fill.includes(`${categories[0].color} 0 20%`))
+  assert.ok(fill.includes(`${categories[0].color} 0 100%`))
+  assert.doesNotMatch(fill, /#ffffff/)
   assert.equal(extra[3].color, '#ffffff')
-  assert.ok(segments.every(({ filled, length }) => filled === length && length > 0))
 })
 
 test('moved and excluded occurrences count only on their visible date and in their current category', () => {
@@ -59,11 +49,22 @@ test('moved and excluded occurrences count only on their visible date and in the
   const moved = editRoutineOccurrence(done, { ...action, allowCollision: true, values: {
     title: '산책', categoryId: 'life', scheduledDate: '2027-01-01',
   } })
-  assert.deepEqual(getRingSegments(day(moved, action.occurrenceDate)), [])
+  assert.equal(day(moved, action.occurrenceDate).total, 0)
   const destination = day(moved, '2027-01-01')
   assert.equal(destination.total, 2)
-  assert.deepEqual(getRingSegments(destination).map(({ id, filled }) => [id, filled > 0]), [['life', true], ['health', false]])
+  assert.deepEqual(destination.groups.map(({ category, completed }) => [category.id, completed]), [['life', 1], ['health', 0]])
   const excluded = skipRoutineOccurrence(moved, { ...action, skipped: true })
   assert.equal(day(excluded, '2027-01-01').total, 1)
   assert.equal(day(excluded, '2027-01-01').completed, 0)
+})
+
+test('clovers show completed categories in list order and leave the incomplete fraction gray', () => {
+  const fill = (...tasks) => getCloverFill(getDayProgress(tasks, categories))
+  assert.equal(fill(), 'var(--empty-mark)')
+  assert.equal(fill(task('life')), 'var(--empty-mark)')
+  const { color: study } = categories[0]
+  const { color: life } = categories[1]
+  assert.equal(fill(task('life', true), task('study', true), task('study', true), task('health')),
+    `conic-gradient(from -45deg, ${study} 0 50%, ${life} 0 75%, var(--empty-mark) 0)`)
+  assert.equal(fill(task('study', true)), `conic-gradient(from -45deg, ${study} 0 100%)`)
 })

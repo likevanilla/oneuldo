@@ -1,24 +1,23 @@
 :root {
-  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
-  --ink: #372b26;
-  --text-muted: #695f59;
-  --border: #e6e3dc;
-  --control-border: #bab6ad;
+  font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', Arial, 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+  --ink: #101012;
+  --text-muted: #696c75;
+  --border: #e7e8eb;
+  --control-border: #d7d9de;
   --surface: #fff;
-  --canvas: #f0eee9; /* Cloud Dancer */
-  --canvas-hover: #dfdbd2;
-  --accent: #a47864; /* Mocha Mousse */
-  --accent-strong: #926550; /* Darker mocha for white labels */
-  --accent-hover: #79503e;
-  --field: #faf9f7;
+  --canvas: #f3f3f4;
+  --canvas-hover: #e9e9ec;
+  --empty-mark: #d9dcdf;
+  --accent-strong: #101012;
+  --accent-hover: #353538;
   --danger: #ac303f;
   --panel-radius: 1.25rem;
   --control-radius: 0.75rem;
   --control-height: 2.75rem;
   color: var(--ink);
-  background: var(--canvas);
+  background: var(--surface);
   line-height: 1.5;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -44,6 +43,9 @@ select {
 }
 
 button {
+  padding: 0;
+  background: transparent;
+  border: 0;
   cursor: pointer;
 }
 

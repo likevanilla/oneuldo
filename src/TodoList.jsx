@@ -1,85 +1,104 @@
-import { RepeatIcon } from './PlannerIcons.jsx'
-import TodoForm from './TodoForm.jsx'
+import { Clover, LayoutIcon, LockIcon, PlusIcon, RepeatIcon } from './PlannerIcons.jsx'
 import { getDateKey } from './dates.js'
-import { getDayProgress, getIndicatorColor } from './dayProgress.js'
+import { getIndicatorColor } from './dayProgress.js'
 
-const selectedDateFormatter = new Intl.DateTimeFormat('ko-KR', {
-  month: 'long',
-  day: 'numeric',
-})
-const weekdayFormatter = new Intl.DateTimeFormat('ko-KR', { weekday: 'long' })
+const dateFormatter = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })
 
-function TodoList({ selectedDate, isToday, todos, categories, onAddTodo, onSetCompleted, onEditTodo }) {
-  const { completed: completedCount, groups } = getDayProgress(todos, categories)
-  const dateKey = getDateKey(selectedDate)
+function TodoItem({ todo, onSetCompleted, onEditTodo }) {
+  return (
+    <li className="todo-item">
+      <label className="todo-toggle">
+        <input
+          type="checkbox"
+          checked={todo.completedAt !== null}
+          onChange={(event) => onSetCompleted(todo, event.target.checked)}
+        />
+        <Clover checked={Boolean(todo.completedAt)} />
+        <span className="todo-title">{todo.title}</span>
+        {todo.routineId && (
+          <span className="routine-label" title={todo.frequency === 'daily' ? '매일 반복' : '매주 반복'}>
+            <RepeatIcon />
+            <span className="sr-only">{todo.frequency === 'daily' ? '매일' : '매주'} 반복</span>
+          </span>
+        )}
+      </label>
+      <button
+        type="button"
+        className="todo-menu-button"
+        aria-label={`${todo.title} 관리`}
+        aria-haspopup="dialog"
+        onClick={() => onEditTodo(todo)}
+      >
+        <span aria-hidden="true">•••</span>
+      </button>
+    </li>
+  )
+}
+
+function TodoList({ selectedDate, progress, categories, onAddTodo, onSetCompleted, onEditTodo, cards, onToggleCards, onManage }) {
+  const { completed, total, groups } = progress
+  const byCategory = new Map(groups.map((group) => [group.category.id, group]))
 
   return (
-    <section className="panel todos-panel" aria-labelledby="todos-heading">
+    <section className={cards ? 'todos-panel cards' : 'todos-panel'} aria-labelledby="todos-heading">
       <div className="panel-header todos-header">
+        <button type="button" className="view-picker" onClick={onToggleCards} aria-label={cards ? '목록으로 보기' : '카드로 보기'}>
+          <LayoutIcon cards={cards} />
+        </button>
         <h2 id="todos-heading" tabIndex={-1}>
-          <time dateTime={dateKey}>
-            {selectedDateFormatter.format(selectedDate)} <span>{weekdayFormatter.format(selectedDate)}</span>
-          </time>
-          {isToday && <span className="today-label">오늘</span>}
+          <time dateTime={getDateKey(selectedDate)}>{dateFormatter.format(selectedDate)}</time>
         </h2>
         <p className="completion-count" aria-live="polite" aria-atomic="true">
-          <span className="sr-only">{todos.length}개 중 {completedCount}개 완료</span>
-          <span aria-hidden="true"><b>{completedCount}</b> / {todos.length} 완료</span>
+          <span className="sr-only">{total}개 중 {completed}개 완료</span>
+          <span aria-hidden="true"><b>{completed}</b> / {total} 완료</span>
         </p>
       </div>
 
-      <TodoForm categories={categories} selectedDate={dateKey} onSave={onAddTodo} />
-
-      {categories.length > 0 && todos.length === 0 && (
-        <div className="empty-state empty-todos">
-          <strong>아직 할 일이 없어요</strong>
-          <p>작은 일부터 하나씩 적어보세요.</p>
-        </div>
+      {!categories.length && (
+        <button type="button" className="secondary-button" onClick={onManage}>첫 카테고리 만들기</button>
       )}
 
-      {groups.map(({ category, items: categoryTodos, completed }) => (
-        <section
-          key={category.id}
-          className="todo-group"
-          aria-labelledby={`category-${category.id}`}
-          style={{ '--category-color': category.color, '--category-indicator': getIndicatorColor(category.color) }}
-        >
-          <h3 id={`category-${category.id}`}>
-            <span className="category-dot" aria-hidden="true" />
-            <span>{category.name}</span>
-            <span className="category-count">{completed} / {categoryTodos.length}<span className="sr-only"> 완료</span></span>
-          </h3>
-          <ul>
-            {categoryTodos.map((todo) => (
-              <li key={JSON.stringify([todo.routineId ? 'routine' : 'todo', todo.id])} className="todo-item">
-                <label className="todo-toggle">
-                  <input
-                    type="checkbox"
-                    checked={todo.completedAt !== null}
-                    onChange={(event) => onSetCompleted(todo, event.target.checked)}
-                  />
-                  <span className="todo-title">{todo.title}</span>
-                  {todo.routineId && (
-                    <span className="routine-label">
-                      <RepeatIcon />
-                      {todo.frequency === 'daily' ? '매일' : '매주'}<span className="sr-only"> 반복</span>
-                    </span>
-                  )}
-                </label>
+      <div className="todo-groups">
+        {categories.map((category) => {
+          const { items = [], completed: groupCompleted = 0 } = byCategory.get(category.id) ?? {}
+          return (
+            <section
+              key={category.id}
+              className="todo-group"
+              aria-labelledby={`category-${category.id}`}
+              style={{
+                '--category-label': getIndicatorColor(category.color, 0.15),
+                '--category-indicator': getIndicatorColor(category.color),
+              }}
+            >
+              <h3 id={`category-${category.id}`}>
                 <button
+                  className="category-add"
                   type="button"
-                  className="todo-menu-button"
-                  aria-label={`${todo.title} 관리`}
+                  aria-label={`${category.name} 할 일 추가`}
                   aria-haspopup="dialog"
-                  onClick={() => onEditTodo(todo)}
+                  onClick={() => onAddTodo(category.id)}
                 >
-                  <span aria-hidden="true">···</span>
+                  <LockIcon />
+                  <span>{category.name}</span>
+                  <span className="group-plus"><PlusIcon /></span>
                 </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+                <span className="sr-only">{items.length}개 중 {groupCompleted}개 완료</span>
+              </h3>
+              <ul>
+                {items.map((todo) => (
+                  <TodoItem
+                    key={JSON.stringify([Boolean(todo.routineId), todo.id])}
+                    todo={todo}
+                    onSetCompleted={onSetCompleted}
+                    onEditTodo={onEditTodo}
+                  />
+                ))}
+              </ul>
+            </section>
+          )
+        })}
+      </div>
     </section>
   )
 }

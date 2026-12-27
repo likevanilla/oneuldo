@@ -28,6 +28,17 @@ export function getMonthStart(date, offset = 0) {
   return result
 }
 
+export function getWeek(date) {
+  const sunday = addDays(date, -date.getDay())
+  return Array.from({ length: 7 }, (_, index) => addDays(sunday, index))
+}
+
+export function changeMonth(date, offset) {
+  const first = getMonthStart(date, offset)
+  const last = addDays(getMonthStart(first, 1), -1)
+  return addDays(first, Math.min(date.getDate(), last.getDate()) - 1)
+}
+
 export function getCalendarWeeks(month) {
   const firstDate = getMonthStart(month)
   const lastDate = addDays(getMonthStart(firstDate, 1), -1)

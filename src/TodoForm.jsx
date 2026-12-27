@@ -1,14 +1,13 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { getTodoErrors } from './plannerData.js'
 import { useFormSubmission } from './useFormSubmission.js'
 
-function TodoForm({ categories, selectedDate, todo, onSave }) {
+function TodoForm({ categories, selectedDate, todo, defaultCategoryId, titleRef, onSave }) {
   const [title, setTitle] = useState(todo?.title ?? '')
-  const [draftCategory, setDraftCategory] = useState(todo?.categoryId ?? '')
+  const [draftCategory, setDraftCategory] = useState(todo?.categoryId ?? defaultCategoryId ?? '')
   const [scheduledDate, setScheduledDate] = useState(todo?.scheduledDate ?? selectedDate)
   const [errors, setErrors] = useState({})
   const formId = useId()
-  const titleInput = useRef(null)
   const categoryId = categories.some((category) => category.id === draftCategory)
     ? draftCategory
     : categories[0]?.id ?? ''
@@ -26,10 +25,6 @@ function TodoForm({ categories, selectedDate, todo, onSave }) {
     }
 
     onSave(values)
-    if (!todo) {
-      setTitle('')
-      titleInput.current.focus()
-    }
   }
 
   const submission = useFormSubmission(handleSubmit)
@@ -37,10 +32,10 @@ function TodoForm({ categories, selectedDate, todo, onSave }) {
   if (!categories.length) return <p className="empty-state">할 일을 추가하려면 카테고리를 먼저 만들어 주세요.</p>
 
   return (
-    <form className={todo ? 'todo-form todo-edit-form' : 'todo-form'} {...submission} noValidate>
-      <label htmlFor={`${formId}-title`} className={todo ? undefined : 'sr-only'}>할 일 제목</label>
+    <form className="todo-form" {...submission} noValidate>
+      <label htmlFor={`${formId}-title`}>할 일 제목</label>
       <input
-        ref={titleInput}
+        ref={titleRef}
         id={`${formId}-title`}
         name="title"
         type="text"
@@ -74,7 +69,7 @@ function TodoForm({ categories, selectedDate, todo, onSave }) {
           />
         </>
       )}
-      <label htmlFor={`${formId}-category`} className={todo ? undefined : 'sr-only'}>카테고리</label>
+      <label htmlFor={`${formId}-category`}>카테고리</label>
       <select
         id={`${formId}-category`}
         name="categoryId"
@@ -89,7 +84,6 @@ function TodoForm({ categories, selectedDate, todo, onSave }) {
         {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
       <button type="submit" className="add-button">
-        {!todo && <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>}
         {todo ? '저장' : '추가'}
       </button>
       {Object.values(errors).some(Boolean) && (

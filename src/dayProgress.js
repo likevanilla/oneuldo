@@ -1,4 +1,4 @@
-// Keep the list and ring in category order, including moved and recurring tasks.
+// Keep the list and calendar in category order, including moved and recurring tasks.
 export function getDayProgress(todos, categories) {
   const byCategory = new Map()
   let completed = 0
@@ -24,36 +24,30 @@ export function getDayProgress(todos, categories) {
   return { groups, completed, total: todos.length }
 }
 
-// The SVG circumference is 100 units. Leave a small gap only between categories.
-export function getRingSegments({ groups, total }) {
-  if (!total) return []
-  const gap = groups.length > 1 ? Math.min(1.8, 15 / total) : 0
-  const unit = (100 - gap * groups.length) / total
-  let start = gap / 2
-
-  return groups.map(({ category, items, completed }) => {
-    const segment = {
-      id: category.id,
-      color: getIndicatorColor(category.color),
-      start,
-      length: items.length * unit,
-      filled: completed * unit,
-    }
-    start += segment.length + gap
-    return segment
-  })
-}
-
-// Bright colors need a darker edge against white. Keep the saved color unchanged.
-export function getIndicatorColor(hex) {
+// Cap luminance more strictly for small text than for shapes. Never change the saved color.
+export function getIndicatorColor(hex, limit = 0.3) {
   const rgb = hex.slice(1).match(/../g).map((value) => parseInt(value, 16))
   const [r, g, b] = rgb.map((channel) => {
     const value = channel / 255
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
   })
   const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
-  if (luminance <= 0.3) return hex
+  if (luminance <= limit) return hex
 
-  const scale = Math.sqrt(0.3 / luminance)
+  const scale = Math.sqrt(limit / luminance)
   return 'rgb(' + rgb.map((channel) => Math.floor(channel * scale)).join(', ') + ')'
+}
+
+// Completed tasks occupy their share of the clover. The rest stays gray.
+export function getCloverFill({ groups, completed, total }) {
+  if (!completed) return 'var(--empty-mark)'
+  const colors = []
+  let count = 0
+  for (const { category, completed: done } of groups) {
+    if (!done) continue
+    count += done
+    colors.push(`${getIndicatorColor(category.color)} 0 ${100 * count / total}%`)
+  }
+  if (completed < total) colors.push('var(--empty-mark) 0')
+  return `conic-gradient(from -45deg, ${colors.join(', ')})`
 }
